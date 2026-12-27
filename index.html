@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAL 国内線 模擬搭乗シミュレーター</title>
+  <style>
+    :root {
+      --jal-red: #c8102e;
+      --jal-red-dark: #960920;
+      --jal-ink: #1b2230;
+      --jal-muted: #5b6475;
+      --jal-bg: #f4f6f9;
+      --jal-card: #ffffff;
+      --jal-border: #dce2ec;
+      --seat-f: #d95d6e;
+      --seat-j: #e39bb0;
+      --seat-y: #59b394;
+      --seat-extra: #8e7cc3;
+      --seat-selected: #f5b700;
+      --seat-blocked: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      background: var(--jal-bg);
+      color: var(--jal-ink);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header.app-header {
+      background: linear-gradient(90deg, var(--jal-red-dark), var(--jal-red));
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .tsurumaru {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--jal-red);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 13px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--jal-red); color: #fff; }
+    .btn-primary:hover { background: var(--jal-red-dark); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+    }
+    .btn-outline {
+      background: #fff;
+      color: var(--jal-ink);
+      border: 1px solid var(--jal-border);
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 16px 80px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: var(--jal-card);
+      border: 1px solid var(--jal-border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0 0 14px;
+      padding-left: 10px;
+      border-left: 4px solid var(--jal-red);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--jal-muted); margin-bottom: 5px; }
+    select, input[type="text"], input[type="datetime-local"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--jal-border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--jal-ink);
+    }
+
+    /* Seatmap */
+    .seat-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+
+    .fuselage-wrap {
+      overflow-x: auto;
+      padding: 14px;
+      background: #eef2f7;
+      border-radius: 14px;
+      border: 1px solid var(--jal-border);
+    }
+    .fuselage {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 5px;
+      background: #fff;
+      border: 2px solid #94a3b8;
+      border-radius: 90px 28px 28px 90px;
+      padding: 18px 26px;
+      min-width: max-content;
+    }
+    .seat-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .row-num {
+      width: 28px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--jal-muted);
+      text-align: center;
+    }
+    .aisle-gap { width: 16px; }
+    .seat-btn {
+      width: 32px;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid rgba(0,0,0,0.18);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      transition: transform 0.08s ease;
+    }
+    .seat-btn:hover { transform: scale(1.08); }
+    .seat-btn.F { background: var(--seat-f); }
+    .seat-btn.J { background: var(--seat-j); color: #2b141a; }
+    .seat-btn.Y { background: var(--seat-y); }
+    .seat-btn.E { background: var(--seat-extra); }
+    .seat-btn.selected {
+      background: var(--seat-selected);
+      color: #1b2230;
+      outline: 2px solid var(--jal-red);
+    }
+    .seat-cell-empty {
+      width: 32px;
+      height: 28px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 9px;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Boarding Pass (Gate & Status removed per user spec) */
+    .bp-card {
+      background: #fff;
+      border: 2px solid #1e293b;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: 2.3fr 1fr;
+      overflow: hidden;
+      max-width: 820px;
+      margin: 0 auto 18px;
+    }
+    .bp-main { padding: 18px 22px; border-right: 2px dashed #94a3b8; }
+    .bp-stub { padding: 18px 18px; background: #f8fafc; }
+    .bp-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--jal-red); padding-bottom: 8px; margin-bottom: 12px; }
+    .bp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .bp-label { font-size: 10px; color: var(--jal-muted); font-weight: 700; }
+    .bp-val { font-size: 16px; font-weight: 800; }
+    .bp-group {
+      display: inline-block;
+      border: 2px solid #1e293b;
+      padding: 6px 12px;
+      font-weight: 900;
+      font-size: 14px;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+
+    /* Gates */
+    .gate-stage {
+      background: linear-gradient(180deg, #e2e8f0, #cbd5e1);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      border: 1px solid #94a3b8;
+    }
+    .fids-board {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 12px 18px;
+      max-width: 680px;
+      margin: 0 auto 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 3px solid #334155;
+    }
+    .gate-lanes {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 24px;
+      margin: 18px auto;
+      min-height: 220px;
+    }
+    .gate-post {
+      width: 68px;
+      height: 190px;
+      background: #f8fafc;
+      border: 2px solid #64748b;
+      border-radius: 10px 10px 4px 4px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 14px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+    }
+    .gate-led {
+      width: 46px;
+      height: 8px;
+      border-radius: 99px;
+      background: #ef4444;
+      margin-bottom: 10px;
+    }
+    .gate-post.open .gate-led { background: #10b981; }
+    .gate-flap {
+      position: absolute;
+      bottom: 18px;
+      right: -54px;
+      width: 56px;
+      height: 92px;
+      background: rgba(186, 230, 253, 0.65);
+      border: 2px solid #0284c7;
+      border-radius: 6px;
+      transform-origin: left center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gate-post.open .gate-flap { transform: rotateY(-82deg) translateX(28px); }
+    .gate-post.blue-led .gate-led { background: #38bdf8; }
+    .gate-post.open.blue-led .gate-led { background: #22c55e; }
+
+    /* Cabin Monitor */
+    .monitor-frame {
+      background: #111827;
+      border-radius: 16px;
+      padding: 14px;
+      color: #fff;
+      border: 6px solid #374151;
+    }
+    .monitor-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 6px 12px;
+      background: #1f2937;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .monitor-split {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+      min-height: 400px;
+    }
+    .monitor-ticket-panel {
+      background: #fff;
+      color: var(--jal-ink);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .monitor-red-panel {
+      background: var(--jal-red);
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .lang-scroll {
+      max-height: 220px;
+      overflow-y: auto;
+      background: rgba(0,0,0,0.22);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lang-item {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 6px;
+      text-align: left;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-item:hover { background: #fff; color: var(--jal-red); }
+
+    /* Flight Info */
+    .ifi-hero {
+      background: linear-gradient(135deg, #0b192c, #17375e);
+      color: #fff;
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .progress-track {
+      height: 12px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 14px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #f43f5e);
+      transition: width 0.4s ease;
+    }
+    .phase-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.14);
+      padding: 8px 14px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .announce-banner {
+      background: #fef3c7;
+      color: #78350f;
+      border: 1px solid #f59e0b;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .announce-banner.active { display: block; }
+
+    /* Hidden Cheat / Speed Menu */
+    .secret-trigger {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(15,23,42,0.25);
+      color: rgba(255,255,255,0.75);
+      border: none;
+      cursor: pointer;
+      z-index: 60;
+      font-size: 12px;
+    }
+    .cheat-panel {
+      display: none;
+      position: fixed;
+      right: 12px;
+      bottom: 56px;
+      width: 280px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 14px;
+      z-index: 60;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+      font-size: 12px;
+    }
+    .cheat-panel.open { display: block; }
+    .cheat-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+    .cheat-panel button {
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 5px 8px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .cheat-panel button.active-speed { background: var(--jal-red); border-color: var(--jal-red); }
+
+    @media (max-width: 760px) {
+      .bp-card, .monitor-split { grid-template-columns: 1fr; }
+      .bp-main { border-right: none; border-bottom: 2px dashed #94a3b8; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="tsurumaru">JAL</div>
+      <div>日本航空 国内線 模擬搭乗シミュレーター</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost" id="btnMenuTicket" style="display:none;" onclick="toggleTicketOverlay()">搭乗券表示</button>
+      <button class="btn btn-ghost" onclick="resetSim()">最初から</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. 設定画面 -->
+    <section id="screen-setup" class="screen active">
+      <div class="card">
+        <h2 class="section-title">1. フライト・機材・座席設定</h2>
+        <div class="grid-2">
+          <div>
+            <label for="originSelect">出発空港</label>
+            <select id="originSelect" onchange="onRouteChange()"></select>
+          </div>
+          <div>
+            <label for="destSelect">到着空港</label>
+            <select id="destSelect" onchange="onRouteChange()"></select>
+          </div>
+          <div>
+            <label for="depTimeInput">出発時刻</label>
+            <input type="datetime-local" id="depTimeInput" onchange="onRouteChange()" />
+          </div>
+          <div>
+            <label for="aircraftSelect">機材（添付シートマップ準拠）</label>
+            <select id="aircraftSelect" onchange="renderSeatmap()"></select>
+          </div>
+          <div>
+            <label for="passengerName">搭乗者氏名（ローマ字/漢字）</label>
+            <input type="text" id="passengerName" placeholder="例: KOBAYASHI YUKI" value="KOBAYASHI YUKI" />
+          </div>
+          <div>
+            <label>自動算出：飛行時間 / 到着時刻</label>
+            <div id="routeSummary" style="padding:10px 12px;background:#f8fafc;border:1px solid var(--jal-border);border-radius:8px;font-weight:700;">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">2. シートマップから座席を選択</h2>
+        <div class="seat-legend">
+          <span class="legend-item"><i class="swatch" style="background:var(--seat-f)"></i>ファーストクラス</span>
+          <span class="legend-item"><i class="swatch" style="background:var(--seat-j)"></i>クラスJ</span>
+          <span class="legend-item"><i class="swatch" style="background:var(--seat-y)"></i>普通席</span>
+          <span class="legend-item"><i class="swatch" style="background:var(--seat-extra)"></i>非常口/前方</span>
+          <span class="legend-item"><i class="swatch" style="background:var(--seat-selected)"></i>選択中</span>
+        </div>
+        <div style="margin-bottom:10px;font-weight:700;">選択中の座席：<span id="selectedSeatLabel">未選択</span></div>
+        <div class="fuselage-wrap">
+          <div id="seatmapContainer" class="fuselage"></div>
+        </div>
+        <div style="margin-top:18px;text-align:right;">
+          <button class="btn btn-primary" onclick="issueBoardingPass()">模擬搭乗券を発行する</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 搭乗券画面 -->
+    <section id="screen-ticket" class="screen">
+      <div class="card">
+        <h2 class="section-title">ご搭乗券（BOARDING PASS）</h2>
+        <div id="boardingPassView"></div>
+        <div style="text-align:center;margin-top:14px;">
+          <button class="btn btn-primary" style="padding:12px 28px;font-size:15px;" onclick="goSecurityGate()">搭乗する</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 保安検査場 -->
+    <section id="screen-security" class="screen">
+      <div class="card gate-stage">
+        <h2 class="section-title" style="text-align:left;">保安検査場（SECURITY CHECKPOINT）</h2>
+        <div class="gate-lanes">
+          <div id="secGateL" class="gate-post"><div class="gate-led"></div><small>JAL</small><div class="gate-flap"></div></div>
+          <div id="secGateR" class="gate-post"><div class="gate-led"></div><small>JAL</small></div>
+        </div>
+        <p id="secStatusText" style="font-weight:700;">搭乗券をかざす準備ができました。「開始」を押してください。</p>
+        <button class="btn btn-primary" id="btnSecStart" onclick="passSecurityGate()">開始</button>
+      </div>
+    </section>
+
+    <!-- 4. 搭乗口 -->
+    <section id="screen-gate" class="screen">
+      <div class="card gate-stage">
+        <div class="fids-board">
+          <div><strong id="fidsFlight">JAL---</strong> <span id="fidsRoute">HND → CTS</span></div>
+          <div id="fidsTime">--:--</div>
+        </div>
+        <div class="gate-lanes">
+          <div id="brdGateL" class="gate-post blue-led"><div class="gate-led"></div><small>BOARD</small><div class="gate-flap"></div></div>
+          <div id="brdGateR" class="gate-post blue-led"><div class="gate-led"></div><small>BOARD</small></div>
+        </div>
+        <p id="brdStatusText" style="font-weight:700;">搭乗口改札を通過します。「Go」を押してください。</p>
+        <button class="btn btn-primary" id="btnBrdGo" onclick="passBoardingGate()">Go</button>
+      </div>
+    </section>
+
+    <!-- 5. 機内モニター（言語選択） -->
+    <section id="screen-monitor" class="screen">
+      <div class="monitor-frame">
+        <div class="monitor-topbar">
+          <span>JAPAN AIRLINES</span>
+          <span id="monFlightInfo">--</span>
+          <span id="monClock">--:--:--</span>
+        </div>
+        <div id="monAnnounceBanner" class="announce-banner"></div>
+        <div class="monitor-split">
+          <div class="monitor-ticket-panel" id="monitorTicketMini"></div>
+          <div class="monitor-red-panel">
+            <div>
+              <div style="font-size:12px;opacity:0.9;">SEAT</div>
+              <div id="monSeat" style="font-size:36px;font-weight:900;">--</div>
+              <div style="margin-top:8px;font-weight:700;">ご搭乗ありがとうございます</div>
+            </div>
+            <div>
+              <div style="font-size:12px;margin-bottom:6px;font-weight:700;">言語を選択（スクロール）</div>
+              <div class="lang-scroll" id="langScrollList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. フライトインフォメーション＆安全ビデオ -->
+    <section id="screen-ifi" class="screen">
+      <div id="ifiAnnounceBanner" class="announce-banner"></div>
+
+      <div id="safetyVideoWrap" class="card" style="display:none;background:#000;text-align:center;">
+        <video id="safetyVideo" controls playsinline style="width:100%;max-height:520px;border-radius:10px;" onended="onSafetyVideoEnded()">
+          <source src="assets/video/safety_video.mp4" type="video/mp4" />
+        </video>
+      </div>
+
+      <div id="ifiDashboard" class="ifi-hero">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div class="phase-badge" id="ifiPhaseBadge">地上走行中</div>
+          <div id="ifiLangLabel" style="font-size:13px;opacity:0.85;">日本語</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:13px;opacity:0.8;" id="ifiRemainTitle">到着までの時間</div>
+            <div id="ifiRemainTime" style="font-size:40px;font-weight:900;">01:30</div>
+          </div>
+          <div style="text-align:right;">
+            <div id="ifiRouteText" style="font-size:20px;font-weight:800;">HND → CTS</div>
+            <div id="ifiSimClock" style="font-size:13px;opacity:0.85;">--:--:--</div>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="ifiProgressFill"></div>
+        </div>
+
+        <!-- 飛行状態イラスト (SVG) -->
+        <svg viewBox="0 0 800 150" style="width:100%;max-height:150px;background:rgba(255,255,255,0.06);border-radius:10px;">
+          <line x1="40" y1="125" x2="760" y2="125" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="6 6" />
+          <g id="planeSvg" transform="translate(80,112)">
+            <path d="M-26,4 L8,0 L28,-10 L34,-8 L18,3 L34,7 L34,11 L12,8 L-10,15 L-16,15 L-8,7 L-26,8 Z" fill="#fff" />
+          </g>
+        </svg>
+
+        <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <span id="ifiStatusDesc" style="font-size:14px;">--</span>
+          <button class="btn btn-outline" onclick="backToMonitor()">言語選択モニターへ戻る</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 搭乗券オーバーレイ -->
+  <div id="ticketOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:55;padding:24px;overflow:auto;">
+    <div style="max-width:860px;margin:20px auto;background:#fff;border-radius:14px;padding:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong>搭乗券表示</strong>
+        <button class="btn btn-primary" onclick="toggleTicketOverlay()">閉じる</button>
+      </div>
+      <div id="overlayTicketBody"></div>
+    </div>
+  </div>
+
+  <!-- 隠しメニュー（早送り・フェーズジャンプ） -->
+  <button class="secret-trigger" title="隠しメニュー" onclick="toggleCheat()">⚙</button>
+  <div class="cheat-panel" id="cheatPanel">
+    <div style="font-weight:800;margin-bottom:6px;">隠しメニュー（時間制御）</div>
+    <div>再生倍率</div>
+    <div class="cheat-row">
+      <button data-spd="1" class="active-speed" onclick="setSpeed(1)">1x</button>
+      <button data-spd="10" onclick="setSpeed(10)">10x</button>
+      <button data-spd="60" onclick="setSpeed(60)">60x</button>
+      <button data-spd="300" onclick="setSpeed(300)">300x</button>
+    </div>
+    <div>オフセットジャンプ（出発基準・分）</div>
+    <div class="cheat-row">
+      <button onclick="jumpOffset(-12)">-12m</button>
+      <button onclick="jumpOffset(-6)">-6m</button>
+      <button onclick="jumpOffset(2)">+2m</button>
+      <button onclick="jumpOffset(18)">+18m</button>
+      <button onclick="jumpOffset(30)">+30m</button>
+      <button onclick="jumpOffsetToArrival(-6)">着-6m</button>
+      <button onclick="jumpOffsetToArrival(1)">着+1m</button>
+    </div>
+  </div>
+
+  <script>
+    // 到着5分前・到着時刻の自動音声台本（後から編集可能）
+    const AUTO_ANNOUNCE_SCRIPTS = {
+      landing_ja: 'まもなく着陸いたします。シートベルトをしっかりと締め、テーブルや座席を元の位置にお戻しください。',
+      landing_en: 'We will be landing shortly. Please fasten your seatbelts securely and return your tray tables and seatbacks to their upright positions.',
+      arrival_ja: 'ただいま到着いたしました。本日も日本航空をご利用いただき、誠にありがとうございました。',
+      arrival_en: 'We have arrived at our destination. Thank you for flying Japan Airlines today.'
+    };
+
+    const AIRPORTS = {
+      HND: { name: '東京（羽田）', en: 'Tokyo Haneda' },
+      ITM: { name: '大阪（伊丹）', en: 'Osaka Itami' },
+      KIX: { name: '関西', en: 'Kansai' },
+      CTS: { name: '札幌（新千歳）', en: 'Sapporo Chitose' },
+      FUK: { name: '福岡', en: 'Fukuoka' },
+      OKA: { name: '沖縄（那覇）', en: 'Okinawa Naha' },
+      MMY: { name: '宮古', en: 'Miyako' },
+      ISG: { name: '石垣', en: 'Ishigaki' },
+      KOJ: { name: '鹿児島', en: 'Kagoshima' },
+      KMJ: { name: '熊本', en: 'Kumamoto' },
+      HIJ: { name: '広島', en: 'Hiroshima' },
+      MYJ: { name: '松山', en: 'Matsuyama' },
+      AOJ: { name: '青森', en: 'Aomori' },
+      HKD: { name: '函館', en: 'Hakodate' },
+      KUH: { name: '釧路', en: 'Kushiro' }
+    };
+
+    const DOMESTIC_ROUTES = [
+      ['HND','CTS',95,'JL503'],['HND','ITM',70,'JL115'],['HND','FUK',115,'JL311'],
+      ['HND','OKA',170,'JL905'],['HND','KOJ',110,'JL643'],['HND','KMJ',110,'JL627'],
+      ['HND','HIJ',85,'JL255'],['HND','MYJ',85,'JL433'],['HND','AOJ',80,'JL143'],
+      ['HND','HKD',80,'JL585'],['HND','KUH',100,'JL541'],['ITM','CTS',115,'JL2503'],
+      ['ITM','FUK',75,'JL2055'],['ITM','OKA',145,'JL2581'],['FUK','OKA',105,'JL2863'],
+      ['OKA','MMY',55,'JL1721'],['OKA','ISG',65,'JL1743']
+    ];
+
+    const LANGUAGES = [
+      { code: 'ja', label: '日本語', phase: { taxi: '地上走行中', climb: '上昇中', cruise: '安定飛行中', descent: '降下中' }, remain: '到着までの時間' },
+      { code: 'en', label: 'English', phase: { taxi: 'Taxiing', climb: 'Climbing', cruise: 'Cruising', descent: 'Descending' }, remain: 'Time to Arrival' },
+      { code: 'zh-CN', label: '简体中文', phase: { taxi: '滑行中', climb: '爬升中', cruise: '巡航中', descent: '下降中' }, remain: '距离到达时间' },
+      { code: 'zh-TW', label: '繁體中文', phase: { taxi: '滑行中', climb: '爬升中', cruise: '巡航中', descent: '下降中' }, remain: '距離抵達時間' },
+      { code: 'ko', label: '한국어', phase: { taxi: '지상 이동 중', climb: '상승 중', cruise: '순항 중', descent: '하강 중' }, remain: '도착까지 남은 시간' },
+      { code: 'fr', label: 'Français', phase: { taxi: 'Roulage', climb: 'Montée', cruise: 'Croisière', descent: 'Descente' }, remain: 'Temps avant arrivée' },
+      { code: 'es', label: 'Español', phase: { taxi: 'Rodaje', climb: 'Ascenso', cruise: 'Crucero', descent: 'Descenso' }, remain: 'Tiempo de llegada' },
+      { code: 'de', label: 'Deutsch', phase: { taxi: 'Rollvorgang', climb: 'Steigflug', cruise: 'Reiseflug', descent: 'Sinkflug' }, remain: 'Ankunftszeit' },
+      { code: 'th', label: 'ไทย', phase: { taxi: 'กำลังแท็กซี่', climb: 'กำลังไต่ระดับ', cruise: 'ระดับบินปกติ', descent: 'กำลังลดระดับ' }, remain: 'เวลาถึงปลายทาง' },
+      { code: 'it', label: 'Italiano', phase: { taxi: 'Rullaggio', climb: 'Salita', cruise: 'Crociera', descent: 'Discesa' }, remain: 'Tempo all’arrivo' }
+    ];
+
+    // 添付12枚のシートマップ準拠の座席定義ジェネレータ
+    function buildRows(start, end, letters, cabin, aisleAfter, skipRows = [], extraRows = []) {
+      const out = [];
+      for (let r = start; r <= end; r++) {
+        if (skipRows.includes(r)) continue;
+        const seats = letters.map(ch => ({
+          id: `${r}${ch}`,
+          col: ch,
+          cabin: extraRows.includes(r) ? 'E' : cabin
+        }));
+        out.push({ row: r, seats, aisleAfter });
+      }
+      return out;
+    }
+
+    const AIRCRAFT_SEATMAPS = {
+      'A350-900 (仕様1)': {
+        rows: [
+          ...buildRows(1, 2, ['A','C','D','G','H','K'], 'F', [1,3]),
+          ...buildRows(5, 19, ['A','C','D','E','F','G','H','K'], 'J', [1,5], [13,14,17,18]),
+          ...buildRows(27, 61, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [39,45])
+        ]
+      },
+      'A350-900 (仕様2)': {
+        rows: [
+          ...buildRows(1, 2, ['A','C','D','G','H','K'], 'F', [1,3]),
+          ...buildRows(5, 12, ['A','C','D','E','F','G','H','K'], 'J', [1,5], [6,7,10]),
+          ...buildRows(20, 61, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [39,45])
+        ]
+      },
+      'B787-8': {
+        rows: [
+          ...buildRows(1, 1, ['A','C','D','G','H','K'], 'F', [1,3]),
+          ...buildRows(5, 18, ['A','C','D','E','G','H','K'], 'J', [1,4], [6,7,8,10,11,12,13,14,17]),
+          ...buildRows(27, 57, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [45])
+        ]
+      },
+      'B767-300ER (仕様1)': {
+        rows: [
+          ...buildRows(1, 1, ['A','C','D','H','K'], 'F', [1,3]),
+          ...buildRows(5, 11, ['A','C','D','E','G','H','K'], 'J', [1,4], [6,7,8,9,10]),
+          ...buildRows(15, 50, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [28,29])
+        ]
+      },
+      'B767-300ER (仕様2)': {
+        rows: [
+          ...buildRows(1, 7, ['A','C','D','E','G','H','K'], 'J', [1,4], [2,3,4,5,6]),
+          ...buildRows(15, 50, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [28,29])
+        ]
+      },
+      'B737-800 (仕様1)': {
+        rows: [
+          ...buildRows(1, 4, ['A','C','H','J','K'], 'J', [1]),
+          ...buildRows(15, 39, ['A','B','C','H','J','K'], 'Y', [2], [], [22,23])
+        ]
+      },
+      'B737-800 (仕様2)': {
+        rows: [
+          ...buildRows(1, 4, ['A','C','H','J','K'], 'J', [1]),
+          ...buildRows(7, 31, ['A','B','C','H','J','K'], 'Y', [2], [], [14,15])
+        ]
+      },
+      'E190 (E90)': {
+        rows: [
+          ...buildRows(1, 5, ['A','H','K'], 'J', [0]),
+          ...buildRows(15, 34, ['A','C','H','K'], 'Y', [1], [], [20])
+        ]
+      },
+      'E170 (E70)': {
+        rows: buildRows(1, 19, ['A','C','H','K'], 'Y', [1], [], [10,19])
+      },
+      'ATR72-600': {
+        rows: buildRows(1, 18, ['A','B','C','D'], 'Y', [1], [], [1,5,6,17,18])
+      },
+      'ATR42-600': {
+        rows: buildRows(1, 13, ['A','B','C','D'], 'Y', [1], [], [1,2,7,12,13])
+      },
+      'DHC-8-400': {
+        rows: buildRows(1, 13, ['A','C','H','K'], 'Y', [1], [5,8,9], [1,12,13])
+      }
+    };
+
+    const state = {
+      selectedSeat: '15H',
+      selectedCabin: 'Y',
+      lang: LANGUAGES[0],
+      ticket: null,
+      depMs: 0,
+      arrMs: 0,
+      simMs: 0,
+      speed: 1,
+      lastTickMs: 0,
+      timerId: null,
+      bgmMode: 'none', // 'boarding' | 'deplaning' | 'none'
+      triggered: new Set(),
+      audio: {},
+      inSafetyVideo: false
+    };
+
+    function initAudio() {
+      const files = {
+        boarding: 'assets/audio/bgm_boarding.mp3',
+        deplaning: 'assets/audio/bgm_deplaning.mp3',
+        secChime: 'assets/audio/chime_security.mp3',
+        gateChime: 'assets/audio/chime_gate.mp3',
+        ann_m10: 'assets/audio/ann_baggage_1.mp3',
+        ann_m5: 'assets/audio/ann_baggage_2.mp3',
+        ann_0: 'assets/audio/ann_door_close.mp3',
+        ann_p15: 'assets/audio/ann_before_takeoff.mp3',
+        ann_p25: 'assets/audio/ann_seatbelt_off.mp3',
+        ann_arr_m25: 'assets/audio/ann_seatbelt_on.mp3'
+      };
+      Object.entries(files).forEach(([k, src]) => {
+        const el = new Audio(src);
+        el.preload = 'auto';
+        if (k === 'boarding' || k === 'deplaning') el.loop = true;
+        state.audio[k] = el;
+      });
+    }
+
+    function playFallbackBeep(freq = 880) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        osc.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 320);
+      } catch (_) {}
+    }
+
+    function playAudioKey(key, fallbackFreq = 740) {
+      const el = state.audio[key];
+      if (!el) return;
+      el.currentTime = 0;
+      el.play().catch(() => playFallbackBeep(fallbackFreq));
+    }
+
+    function setBgmMode(mode) {
+      state.bgmMode = mode;
+      const b = state.audio.boarding;
+      const d = state.audio.deplaning;
+      if (mode === 'boarding') {
+        d?.pause();
+        b?.play().catch(() => {});
+      } else if (mode === 'deplaning') {
+        b?.pause();
+        d?.play().catch(() => {});
+      } else {
+        b?.pause();
+        d?.pause();
+      }
+    }
+
+    function speakSequence(jaText, enText) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const uJa = new SpeechSynthesisUtterance(jaText);
+      uJa.lang = 'ja-JP';
+      const uEn = new SpeechSynthesisUtterance(enText);
+      uEn.lang = 'en-US';
+      window.speechSynthesis.speak(uJa);
+      window.speechSynthesis.speak(uEn);
+    }
+
+    function initSelectors() {
+      const origins = [...new Set(DOMESTIC_ROUTES.map(r => r[0]))];
+      const oSel = document.getElementById('originSelect');
+      oSel.innerHTML = origins.map(code => `<option value="${code}">${AIRPORTS[code].name} (${code})</option>`).join('');
+
+      const aSel = document.getElementById('aircraftSelect');
+      aSel.innerHTML = Object.keys(AIRCRAFT_SEATMAPS).map(name => `<option value="${name}">${name}</option>`).join('');
+
+      const now = new Date(Date.now() + 25 * 60000);
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      document.getElementById('depTimeInput').value = now.toISOString().slice(0, 16);
+
+      const langList = document.getElementById('langScrollList');
+      langList.innerHTML = LANGUAGES.map((l, i) => `<button class="lang-item" onclick="selectLanguage(${i})">${l.label}</button>`).join('');
+
+      onRouteChange();
+      renderSeatmap();
+    }
+
+    function onRouteChange() {
+      const origin = document.getElementById('originSelect').value;
+      const dests = DOMESTIC_ROUTES.filter(r => r[0] === origin).map(r => r[1]);
+      const dSel = document.getElementById('destSelect');
+      const prev = dSel.value;
+      dSel.innerHTML = dests.map(code => `<option value="${code}">${AIRPORTS[code].name} (${code})</option>`).join('');
+      if (dests.includes(prev)) dSel.value = prev;
+
+      const route = DOMESTIC_ROUTES.find(r => r[0] === origin && r[1] === dSel.value) || DOMESTIC_ROUTES[0];
+      const depVal = document.getElementById('depTimeInput').value;
+      const depDate = depVal ? new Date(depVal) : new Date(Date.now() + 25 * 60000);
+      const arrDate = new Date(depDate.getTime() + route[2] * 60000);
+      const fmt = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      document.getElementById('routeSummary').textContent = `便名 ${route[3]} / 約${route[2]}分 / 到着 ${fmt(arrDate)}`;
+    }
+
+    function renderSeatmap() {
+      const model = document.getElementById('aircraftSelect').value;
+      const map = AIRCRAFT_SEATMAPS[model];
+      const container = document.getElementById('seatmapContainer');
+      container.innerHTML = '';
+
+      map.rows.forEach(rowObj => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'seat-row';
+        const numEl = document.createElement('div');
+        numEl.className = 'row-num';
+        numEl.textContent = rowObj.row;
+        rowEl.appendChild(numEl);
+
+        rowObj.seats.forEach((s, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `seat-btn ${s.cabin} ${state.selectedSeat === s.id ? 'selected' : ''}`;
+          btn.textContent = s.col;
+          btn.title = `${s.id}`;
+          btn.onclick = () => {
+            state.selectedSeat = s.id;
+            state.selectedCabin = s.cabin;
+            document.getElementById('selectedSeatLabel').textContent = s.id;
+            renderSeatmap();
+          };
+          rowEl.appendChild(btn);
+          if (rowObj.aisleAfter.includes(idx)) {
+            const gap = document.createElement('div');
+            gap.className = 'aisle-gap';
+            rowEl.appendChild(gap);
+          }
+        });
+        container.appendChild(rowEl);
+      });
+      document.getElementById('selectedSeatLabel').textContent = state.selectedSeat;
+    }
+
+    function computeBoardingGroup(cabin, seatId) {
+      if (cabin === 'F') return 'BOARDING GROUP 1';
+      if (cabin === 'J') return 'BOARDING GROUP 2';
+      const col = seatId.slice(-1);
+      if (['A','K'].includes(col)) return 'BOARDING GROUP 3';
+      return 'BOARDING GROUP 4';
+    }
+
+    function randomCode(len, chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') {
+      return Array.from({ length: len }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    }
+
+    function issueBoardingPass() {
+      const origin = document.getElementById('originSelect').value;
+      const dest = document.getElementById('destSelect').value;
+      const route = DOMESTIC_ROUTES.find(r => r[0] === origin && r[1] === dest) || DOMESTIC_ROUTES[0];
+      const depDate = new Date(document.getElementById('depTimeInput').value || Date.now() + 25 * 60000);
+      const arrDate = new Date(depDate.getTime() + route[2] * 60000);
+      const name = (document.getElementById('passengerName').value || 'GUEST').trim().toUpperCase();
+
+      state.depMs = depDate.getTime();
+      state.arrMs = arrDate.getTime();
+      state.simMs = Math.min(Date.now(), state.depMs - 15 * 60000);
+      state.triggered.clear();
+
+      state.ticket = {
+        flight: route[3],
+        origin,
+        dest,
+        depDate,
+        arrDate,
+        aircraft: document.getElementById('aircraftSelect').value,
+        seat: state.selectedSeat,
+        cabin: state.selectedCabin,
+        name,
+        pnr: randomCode(6),
+        etkt: '131' + randomCode(10, '0123456789'),
+        group: computeBoardingGroup(state.selectedCabin, state.selectedSeat)
+      };
+
+      const html = renderTicketHTML(state.ticket);
+      document.getElementById('boardingPassView').innerHTML = html;
+      document.getElementById('overlayTicketBody').innerHTML = html;
+      showScreen('screen-ticket');
+    }
+
+    function renderTicketHTML(t) {
+      const fmt = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      return `
+        <div class="bp-card">
+          <div class="bp-main">
+            <div class="bp-top">
+              <strong>JAPAN AIRLINES / ご搭乗券</strong>
+              <span>${t.flight}</span>
+            </div>
+            <div class="bp-grid">
+              <div><div class="bp-label">PASSENGER</div><div class="bp-val">${t.name}</div></div>
+              <div><div class="bp-label">DEP TIME</div><div class="bp-val">${fmt(t.depDate)}</div></div>
+              <div><div class="bp-label">SEAT</div><div class="bp-val">${t.seat}</div></div>
+              <div><div class="bp-label">FROM</div><div class="bp-val">${AIRPORTS[t.origin].name}</div></div>
+              <div><div class="bp-label">TO</div><div class="bp-val">${AIRPORTS[t.dest].name}</div></div>
+              <div><div class="bp-label">AIRCRAFT</div><div class="bp-val" style="font-size:13px;">${t.aircraft}</div></div>
+            </div>
+            <div class="bp-group">${t.group}</div>
+          </div>
+          <div class="bp-stub">
+            <div class="bp-label">PNR</div><div class="bp-val">${t.pnr}</div>
+            <div class="bp-label" style="margin-top:8px;">E-TKT</div><div style="font-size:12px;font-weight:700;">${t.etkt}</div>
+            <div class="bp-label" style="margin-top:8px;">SEAT</div><div class="bp-val">${t.seat}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.getElementById('btnMenuTicket').style.display = (id === 'screen-monitor' || id === 'screen-ifi') ? 'inline-block' : 'none';
+    }
+
+    function goSecurityGate() {
+      document.getElementById('secGateL').classList.remove('open');
+      document.getElementById('secGateR').classList.remove('open');
+      document.getElementById('btnSecStart').disabled = false;
+      showScreen('screen-security');
+    }
+
+    function passSecurityGate() {
+      document.getElementById('btnSecStart').disabled = true;
+      document.getElementById('secGateL').classList.add('open');
+      document.getElementById('secGateR').classList.add('open');
+      playAudioKey('secChime', 880);
+      document.getElementById('secStatusText').textContent = '保安検査場を通過しました。搭乗口へ進みます…';
+      setTimeout(() => {
+        const t = state.ticket;
+        const fmt = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        document.getElementById('fidsFlight').textContent = t.flight;
+        document.getElementById('fidsRoute').textContent = `${t.origin} → ${t.dest}`;
+        document.getElementById('fidsTime').textContent = fmt(t.depDate);
+        document.getElementById('brdGateL').classList.remove('open');
+        document.getElementById('brdGateR').classList.remove('open');
+        document.getElementById('btnBrdGo').disabled = false;
+        showScreen('screen-gate');
+      }, 1500);
+    }
+
+    function passBoardingGate() {
+      document.getElementById('btnBrdGo').disabled = true;
+      document.getElementById('brdGateL').classList.add('open');
+      document.getElementById('brdGateR').classList.add('open');
+      playAudioKey('gateChime', 1174);
+      document.getElementById('brdStatusText').textContent = '搭乗完了。機内モニターへ移動します…';
+      setTimeout(() => {
+        enterCabinMonitor();
+      }, 1400);
+    }
+
+    function enterCabinMonitor() {
+      const t = state.ticket;
+      document.getElementById('monFlightInfo').textContent = `${t.flight} ${t.origin}→${t.dest}`;
+      document.getElementById('monSeat').textContent = t.seat;
+      document.getElementById('monitorTicketMini').innerHTML = renderTicketHTML(t);
+      showScreen('screen-monitor');
+      setBgmMode('boarding');
+      startTimelineLoop();
+    }
+
+    function selectLanguage(idx) {
+      state.lang = LANGUAGES[idx];
+      showScreen('screen-ifi');
+      updateTimelineUI();
+    }
+
+    function backToMonitor() {
+      showScreen('screen-monitor');
+    }
+
+    function toggleTicketOverlay() {
+      const el = document.getElementById('ticketOverlay');
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function startTimelineLoop() {
+      if (state.timerId) clearInterval(state.timerId);
+      state.lastTickMs = performance.now();
+      state.timerId = setInterval(() => {
+        const now = performance.now();
+        const dt = (now - state.lastTickMs) * state.speed;
+        state.lastTickMs = now;
+        state.simMs += dt;
+        checkEvents();
+        updateTimelineUI();
+      }, 250);
+    }
+
+    function playRecordedAnnouncement(key, label) {
+      const prevMode = state.bgmMode;
+      state.audio.boarding?.pause();
+      state.audio.deplaning?.pause();
+
+      const banners = [document.getElementById('monAnnounceBanner'), document.getElementById('ifiAnnounceBanner')];
+      banners.forEach(b => { b.textContent = `アナウンス再生中：${label}`; b.classList.add('active'); });
+
+      const el = state.audio[key];
+      const restore = () => {
+        banners.forEach(b => b.classList.remove('active'));
+        if (prevMode === 'boarding' && state.simMs < state.depMs) setBgmMode('boarding');
+        if (prevMode === 'deplaning') setBgmMode('deplaning');
+      };
+
+      if (el) {
+        el.currentTime = 0;
+        el.onended = restore;
+        el.play().catch(() => setTimeout(restore, 3500));
+      } else {
+        setTimeout(restore, 3500);
+      }
+    }
+
+    function checkEvents() {
+      const dep = state.depMs;
+      const arr = state.arrMs;
+      const cur = state.simMs;
+      const m = 60000;
+
+      const triggers = [
+        ['m10', dep - 10 * m, () => playRecordedAnnouncement('ann_m10', '手荷物アナウンス1')],
+        ['m5',  dep - 5 * m,  () => playRecordedAnnouncement('ann_m5', '手荷物アナウンス2')],
+        ['d0',  dep,          () => playRecordedAnnouncement('ann_0', 'ドアクローズアナウンス')],
+        ['vid', dep + 5 * m,  () => {
+          state.inSafetyVideo = true;
+          setBgmMode('none');
+          showScreen('screen-ifi');
+          document.getElementById('ifiDashboard').style.display = 'none';
+          document.getElementById('safetyVideoWrap').style.display = 'block';
+          const v = document.getElementById('safetyVideo');
+          v.currentTime = 0;
+          v.play().catch(() => {});
+        }],
+        ['p15', dep + 15 * m, () => playRecordedAnnouncement('ann_p15', '離陸前アナウンス')],
+        ['p25', dep + 25 * m, () => playRecordedAnnouncement('ann_p25', 'シートベルト解除放送')],
+        ['am25',arr - 25 * m, () => playRecordedAnnouncement('ann_arr_m25', 'シートベルト着用放送')],
+        ['am5', arr - 5 * m,  () => speakSequence(AUTO_ANNOUNCE_SCRIPTS.landing_ja, AUTO_ANNOUNCE_SCRIPTS.landing_en)],
+        ['arr', arr,          () => {
+          speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en);
+          setBgmMode('deplaning');
+        }]
+      ];
+
+      triggers.forEach(([key, ts, fn]) => {
+        if (cur >= ts && !state.triggered.has(key)) {
+          state.triggered.add(key);
+          fn();
+        }
+      });
+    }
+
+    function onSafetyVideoEnded() {
+      state.inSafetyVideo = false;
+      document.getElementById('safetyVideoWrap').style.display = 'none';
+      document.getElementById('ifiDashboard').style.display = 'block';
+      if (state.simMs < state.arrMs) setBgmMode('boarding');
+    }
+
+    function updateTimelineUI() {
+      const cur = state.simMs;
+      const dep = state.depMs;
+      const arr = state.arrMs;
+      const m = 60000;
+      const d = new Date(cur);
+      const clock = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+      document.getElementById('monClock').textContent = clock;
+      document.getElementById('ifiSimClock').textContent = clock;
+
+      const total = Math.max(1, arr - dep);
+      const pct = Math.max(0, Math.min(100, ((cur - dep) / total) * 100));
+      document.getElementById('ifiProgressFill').style.width = `${pct}%`;
+
+      const remainMs = Math.max(0, arr - cur);
+      const remMin = Math.floor(remainMs / 60000);
+      const remSec = Math.floor((remainMs % 60000) / 1000);
+      document.getElementById('ifiRemainTime').textContent = `${String(remMin).padStart(2,'0')}:${String(remSec).padStart(2,'0')}`;
+
+      let phaseKey = 'taxi';
+      let planeX = 80;
+      let planeY = 112;
+      let planeRot = 0;
+
+      if (cur < dep + 17 * m) {
+        phaseKey = 'taxi'; planeX = 95; planeY = 112; planeRot = 0;
+      } else if (cur < dep + 25 * m) {
+        phaseKey = 'climb'; planeX = 240; planeY = 74; planeRot = -18;
+      } else if (cur < arr - 25 * m) {
+        phaseKey = 'cruise'; planeX = 460; planeY = 42; planeRot = 0;
+      } else if (cur < arr - 5 * m) {
+        phaseKey = 'descent'; planeX = 640; planeY = 82; planeRot = 16;
+      } else {
+        phaseKey = 'taxi'; planeX = 720; planeY = 112; planeRot = 0;
+      }
+
+      const lang = state.lang;
+      document.getElementById('ifiPhaseBadge').textContent = lang.phase[phaseKey];
+      document.getElementById('ifiRemainTitle').textContent = lang.remain;
+      document.getElementById('ifiLangLabel').textContent = lang.label;
+      if (state.ticket) {
+        document.getElementById('ifiRouteText').textContent = `${state.ticket.origin} → ${state.ticket.dest}`;
+      }
+      document.getElementById('planeSvg').setAttribute('transform', `translate(${planeX},${planeY}) rotate(${planeRot})`);
+    }
+
+    function toggleCheat() {
+      document.getElementById('cheatPanel').classList.toggle('open');
+    }
+    function setSpeed(spd) {
+      state.speed = spd;
+      document.querySelectorAll('.cheat-panel button[data-spd]').forEach(b => {
+        b.classList.toggle('active-speed', Number(b.dataset.spd) === spd);
+      });
+    }
+    function jumpOffset(minFromDep) {
+      state.simMs = state.depMs + minFromDep * 60000;
+      updateTimelineUI();
+    }
+    function jumpOffsetToArrival(minFromArr) {
+      state.simMs = state.arrMs + minFromArr * 60000;
+      updateTimelineUI();
+    }
+    function resetSim() {
+      if (state.timerId) clearInterval(state.timerId);
+      setBgmMode('none');
+      window.speechSynthesis?.cancel();
+      showScreen('screen-setup');
+    }
+
+    initAudio();
+    initSelectors();
+  </script>
+</body>
+</html>
