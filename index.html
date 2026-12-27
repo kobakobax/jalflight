@@ -1308,14 +1308,20 @@
       const b = state.audio.boarding;
       const d = state.audio.deplaning;
       if (mode === 'boarding') {
-        d?.pause();
-        b?.play().catch(() => {});
+        if (d) { d.pause(); }
+        if (b) {
+          const p = b.play();
+          if (p && p.catch) p.catch(() => {});
+        }
       } else if (mode === 'deplaning') {
-        b?.pause();
-        d?.play().catch(() => {});
+        if (b) { b.pause(); }
+        if (d) {
+          const p = d.play();
+          if (p && p.catch) p.catch(() => {});
+        }
       } else {
-        b?.pause();
-        d?.pause();
+        if (b) b.pause();
+        if (d) d.pause();
       }
     }
     // 音声システムの期待モード：
@@ -2046,8 +2052,21 @@
       document.getElementById('monSeat').textContent = t.seat;
       showScreen('screen-monitor');
       startSlideshowLoop();
-      setBgmMode('boarding');
+      syncBgmToTimeline();
+      resumeBgmIfNeeded();
       startTimelineLoop();
+    }
+
+    function resumeBgmIfNeeded() {
+      const expected = getExpectedBgmMode(state.simMs, state.depMs, state.arrMs);
+      if (expected === 'none') return;
+      const el = state.audio[expected];
+      if (!el) return;
+      state.bgmMode = expected;
+      if (el.paused && !el.ended) {
+        const p = el.play();
+        if (p && p.catch) p.catch(() => {});
+      }
     }
 
     function selectLanguage(idx) {
@@ -2055,6 +2074,13 @@
       state.lang = LANGUAGES[idx];
       showScreen('screen-ifi');
       updateTimelineUI();
+      // iOS Safari の画面切替・レイアウト変更時に BGM が中断されるのを防ぐため再同期＋明示再生
+      syncBgmToTimeline();
+      resumeBgmIfNeeded();
+      setTimeout(() => {
+        syncBgmToTimeline();
+        resumeBgmIfNeeded();
+      }, 120);
     }
 
     function backToMonitor() {
@@ -2076,31 +2102,14 @@
         state.simMs += dt;
         checkEvents();
         updateTimelineUI();
+        const expected = getExpectedBgmMode(state.simMs, state.depMs, state.arrMs);
+        if (expected !== 'none') {
+          const el = state.audio[expected];
+          if (el && el.paused && state.audioUnlocked) {
+            el.play().catch(() => {});
+          }
+        }
       }, 250);
-    }
-
-    function playRecordedAnnouncement(key, label) {
-      const prevMode = state.bgmMode;
-      state.audio.boarding?.pause();
-      state.audio.deplaning?.pause();
-
-      const banners = [document.getElementById('monAnnounceBanner'), document.getElementById('ifiAnnounceBanner')];
-      banners.forEach(b => { b.textContent = `アナウンス再生中：${label}`; b.classList.add('active'); });
-
-      const el = state.audio[key];
-      const restore = () => {
-        banners.forEach(b => b.classList.remove('active'));
-        if (prevMode === 'boarding' && state.simMs < state.depMs) setBgmMode('boarding');
-        if (prevMode === 'deplaning') setBgmMode('deplaning');
-      };
-
-      if (el) {
-        el.currentTime = 0;
-        el.onended = restore;
-        el.play().catch(() => setTimeout(restore, 3500));
-      } else {
-        setTimeout(restore, 3500);
-      }
     }
 
     function checkEvents() {
@@ -2288,7 +2297,20 @@
 
     document.addEventListener('pointerdown', () => {
       if (!state.audioUnlocked) unlockIosAudio();
+      resumeBgmIfNeeded();
     }, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.ticket) {
+        syncBgmToTimeline();
+        resumeBgmIfNeeded();
+      }
+    });
+    window.addEventListener('pageshow', () => {
+      if (state.ticket) {
+        syncBgmToTimeline();
+        resumeBgmIfNeeded();
+      }
+    });
     initAudio();
     initSelectors();
     startSlideshowLoop();
