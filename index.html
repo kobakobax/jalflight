@@ -1232,20 +1232,6 @@
       isAnnouncing: false,
       currentAnnounce: null // { key, label, type: 'audio'|'speech', jaText?, enText? }
     };
-    function unlockAudioElements() {
-      const d = state.audio.deplaning;
-      if (!d) return;
-      const prevVol = d.volume;
-      d.volume = 0;
-      d.play().then(() => {
-        d.pause();
-        d.currentTime = 0;
-        d.volume = prevVol;
-      }).catch(() => {
-        d.volume = prevVol;
-      });
-    }
-
     function initAudio() {
       const files = {
         boarding: 'assets/audio/bgm_boarding.mp3',
@@ -1936,8 +1922,10 @@
 
       state.depMs = depDate.getTime();
       state.arrMs = arrDate.getTime();
-      state.simMs = Math.min(Date.now(), state.depMs - 15 * 60000);
+      state.manualOffsetActive = false;
+      state.simMs = Date.now();
       state.triggered.clear();
+      seedPastEvents(state.simMs, state.depMs, state.arrMs);
 
       state.ticket = {
         flight: route.flight,
@@ -2049,7 +2037,11 @@
       document.getElementById('monSeat').textContent = t.seat;
       showScreen('screen-monitor');
       startSlideshowLoop();
+      if (!state.manualOffsetActive && state.speed === 1) {
+        state.simMs = Date.now();
+      }
       syncBgmWithTimeline();
+      updateTimelineUI();
       startTimelineLoop();
     }
 
@@ -2075,28 +2067,28 @@
         const now = performance.now();
         const dt = (now - state.lastTickMs) * state.speed;
         state.lastTickMs = now;
-        state.simMs += dt;
+        if (state.speed === 1 && !state.manualOffsetActive) {
+          state.simMs = Date.now();
+        } else {
+          state.simMs += dt;
+        }
         checkEvents();
         syncBgmWithTimeline();
         updateTimelineUI();
       }, 250);
     }
 
-    function checkEvents() {
-      const dep = state.depMs;
-      const arr = state.arrMs;
-      const cur = state.simMs;
+    function getTimelineTriggers(dep, arr) {
       const m = 60000;
-
       const flightDurationMs = arr - dep;
       const skipSeatbeltAnnouncements = flightDurationMs <= 60 * m;
-
-      const triggers = [
+      return [
         ['m10', dep - 10 * m, () => playRecordedAnnouncement('ann_m10', '手荷物アナウンス1')],
         ['m5',  dep - 5 * m,  () => playRecordedAnnouncement('ann_m5', '手荷物アナウンス2')],
         ['d0',  dep,          () => playRecordedAnnouncement('ann_0', 'ドアクローズアナウンス')],
         ['vid', dep + 5 * m,  () => {
           state.inSafetyVideo = true;
+          document.body.classList.add('safety-video-mode');
           setBgmMode('none');
           showScreen('screen-ifi');
           document.getElementById('ifiDashboard').style.display = 'none';
@@ -2115,6 +2107,22 @@
           speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en, '到着アナウンス');
         }]
       ];
+    }
+
+    function seedPastEvents(cur, dep, arr) {
+      const triggers = getTimelineTriggers(dep, arr);
+      triggers.forEach(([key, ts]) => {
+        if (cur >= ts) {
+          state.triggered.add(key);
+        }
+      });
+    }
+
+    function checkEvents() {
+      const dep = state.depMs;
+      const arr = state.arrMs;
+      const cur = state.simMs;
+      const triggers = getTimelineTriggers(dep, arr);
 
       triggers.forEach(([key, ts, fn]) => {
         if (cur >= ts && !state.triggered.has(key)) {
@@ -2217,16 +2225,19 @@
     }
     function setSpeed(spd) {
       state.speed = spd;
+      if (spd === 1) state.manualOffsetActive = false;
       document.querySelectorAll('.cheat-panel button[data-spd]').forEach(b => {
         b.classList.toggle('active-speed', Number(b.dataset.spd) === spd);
       });
     }
     function jumpOffset(minFromDep) {
+      state.manualOffsetActive = true;
       state.simMs = state.depMs + minFromDep * 60000;
       syncBgmWithTimeline();
       updateTimelineUI();
     }
     function jumpOffsetToArrival(minFromArr) {
+      state.manualOffsetActive = true;
       state.simMs = state.arrMs + minFromArr * 60000;
       syncBgmWithTimeline();
       updateTimelineUI();
