@@ -1215,34 +1215,6 @@
       inSafetyVideo: false,
       isAnnouncing: false
     };
-    function computeFlightProgress(cur, dep, arr) {
-      const m = 60000;
-      const taxiStartEnd = dep + 17 * m;
-      const taxiEndStart = arr - 5 * m;
-      const total = Math.max(1, arr - dep);
-      const rawPct = Math.max(0, Math.min(100, ((cur - dep) / total) * 100));
-
-      let phaseKey = 'taxi';
-      let isGroundTaxi = false;
-      let movePct = 0;
-
-      if (cur < taxiStartEnd) {
-        phaseKey = 'taxi';
-        isGroundTaxi = true;
-        movePct = 0;
-      } else if (cur >= taxiEndStart) {
-        phaseKey = 'taxi';
-        isGroundTaxi = true;
-        movePct = 100;
-      } else {
-        const flightSpan = Math.max(1, taxiEndStart - taxiStartEnd);
-        movePct = Math.max(0, Math.min(100, ((cur - taxiStartEnd) / flightSpan) * 100));
-        if (cur < dep + 25 * m) phaseKey = 'climb';
-        else if (cur < arr - 25 * m) phaseKey = 'cruise';
-        else phaseKey = 'descent';
-      }
-      return { rawPct, movePct, phaseKey, isGroundTaxi, taxiStartEnd, taxiEndStart };
-    }
     function initAudio() {
       const files = {
         boarding: 'assets/audio/bgm_boarding.mp3',
@@ -1374,7 +1346,34 @@
       KKX: [28.3214, 129.9283], TKN: [27.8364, 128.8814], OKE: [27.4253, 128.7008],
       FUJ: [32.6664, 128.8328], IKI: [33.7489, 129.7858], TSJ: [34.2850, 129.3317]
     };
+    function computeFlightProgress(cur, dep, arr) {
+      const m = 60000;
+      const taxiStartEnd = dep + 17 * m;
+      const taxiEndStart = arr - 5 * m;
+      const total = Math.max(1, arr - dep);
+      const rawPct = Math.max(0, Math.min(100, ((cur - dep) / total) * 100));
 
+      let phaseKey = 'taxi';
+      let isGroundTaxi = false;
+      let movePct = 0;
+
+      if (cur < taxiStartEnd) {
+        phaseKey = 'taxi';
+        isGroundTaxi = true;
+        movePct = 0;
+      } else if (cur >= taxiEndStart) {
+        phaseKey = 'taxi';
+        isGroundTaxi = true;
+        movePct = 100;
+      } else {
+        const flightSpan = Math.max(1, taxiEndStart - taxiStartEnd);
+        movePct = Math.max(0, Math.min(100, ((cur - taxiStartEnd) / flightSpan) * 100));
+        if (cur < dep + 25 * m) phaseKey = 'climb';
+        else if (cur < arr - 25 * m) phaseKey = 'cruise';
+        else phaseKey = 'descent';
+      }
+      return { rawPct, movePct, phaseKey, isGroundTaxi, taxiStartEnd, taxiEndStart };
+    }
     function haversineKm(c1, c2) {
       const toRad = d => (d * Math.PI) / 180;
       const R = 6371;
@@ -1633,6 +1632,7 @@
       ctx.lineTo(-23, 8);
       ctx.lineTo(-18, 1.5);
       ctx.lineTo(-16, 2);
+      ctx.lineTo(-4, 2);
       ctx.lineTo(-4, 6);
       ctx.lineTo(-8, 22);
       ctx.lineTo(-6, 22);
