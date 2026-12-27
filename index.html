@@ -2241,6 +2241,29 @@
       syncBgmWithTimeline();
       updateTimelineUI();
     }
+    function setBgmMode(mode) {
+      const prev = state.bgmMode;
+      state.bgmMode = mode;
+      const b = state.audio.boarding;
+      const d = state.audio.deplaning;
+      if (mode === 'boarding') {
+        if (d && !d.paused) d.pause();
+        if (b && (prev !== 'boarding' || b.paused)) {
+          b.play().catch(() => {});
+        }
+      } else if (mode === 'deplaning') {
+        if (b && !b.paused) b.pause();
+        if (d && (prev !== 'deplaning' || d.paused)) {
+          d.play().catch(() => {
+            showBgmManualPlayBanner('降機音楽');
+          });
+        }
+      } else {
+        if (b && !b.paused) b.pause();
+        if (d && !d.paused) d.pause();
+      }
+    }
+
     function resetSim() {
       if (state.timerId) clearInterval(state.timerId);
       setBgmMode('none');
@@ -2248,7 +2271,7 @@
       document.body.classList.remove('inflight-mode');
       showScreen('screen-setup');
     }
-
+    
 
     const AIRCRAFT_PHOTOS = Array.from({ length: 11 }, (_, i) => {
       const n = String(i + 1).padStart(2, '0');
