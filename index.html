@@ -1230,8 +1230,6 @@
       audio: {},
       inSafetyVideo: false,
       isAnnouncing: false,
-      audioUnlocked: false,
-      audioCtx: null,
       currentAnnounce: null // { key, label, type: 'audio'|'speech', jaText?, enText? }
     };
     function initAudio() {
@@ -1255,91 +1253,33 @@
       });
     }
 
-    function unlockIosAudio() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          if (!state.audioCtx) state.audioCtx = new AudioCtx();
-          if (state.audioCtx.state === 'suspended') state.audioCtx.resume().catch(() => {});
-          const buf = state.audioCtx.createBuffer(1, 1, 22050);
-          const srcNode = state.audioCtx.createBufferSource();
-          srcNode.buffer = buf;
-          srcNode.connect(state.audioCtx.destination);
-          srcNode.start(0);
-        }
-        Object.values(state.audio).forEach(el => {
-          if (!el || typeof el.load !== 'function') return;
-          el.playsInline = true;
-          el.load();
-        });
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.getVoices();
-        }
-        state.audioUnlocked = true;
-      } catch (_) {}
-    }
-
-    function playFallbackBeep(freq = 880) {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = state.audioCtx || new AudioCtx();
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.value = 0.08;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => { osc.stop(); }, 320);
-      } catch (_) {}
-    }
-
-    function playAudioKey(key, fallbackFreq = 740) {
+    function playAudioKey(key) {
       const el = state.audio[key];
       if (!el) return;
       el.currentTime = 0;
-      el.play().catch(() => playFallbackBeep(fallbackFreq));
+      el.play().catch(() => {});
     }
 
     function setBgmMode(mode) {
+      const prev = state.bgmMode;
       state.bgmMode = mode;
       const b = state.audio.boarding;
       const d = state.audio.deplaning;
       if (mode === 'boarding') {
-        if (d) { d.pause(); }
-        if (b) {
-          const p = b.play();
-          if (p && p.catch) p.catch(() => {});
+        if (d && !d.paused) d.pause();
+        if (b && (prev !== 'boarding' || b.paused)) {
+          b.play().catch(() => {});
         }
       } else if (mode === 'deplaning') {
-        if (b) { b.pause(); }
-        if (d) {
-          const p = d.play();
-          if (p && p.catch) p.catch(() => {});
+        if (b && !b.paused) b.pause();
+        if (d && (prev !== 'deplaning' || d.paused)) {
+          d.play().catch(() => {});
         }
       } else {
-        if (b) b.pause();
-        if (d) d.pause();
+        if (b && !b.paused) b.pause();
+        if (d && !d.paused) d.pause();
       }
     }
-    // 音声システムの期待モード：
-    // 出発前 = boarding / 出発〜到着 = none / 到着以降 = deplaning（アナウンス・安全ビデオ中は none）
-    function getExpectedBgmMode(cur, dep, arr) {
-      if (state.inSafetyVideo || state.isAnnouncing) return 'none';
-      if (cur < dep) return 'boarding';
-      if (cur >= arr) return 'deplaning';
-      return 'none';
-    }
-
-    function syncBgmToTimeline() {
-      const expected = getExpectedBgmMode(state.simMs, state.depMs, state.arrMs);
-      if (state.bgmMode !== expected) {
-        setBgmMode(expected);
-      }
-    }
-
     function renderAnnounceBanners(label, blockedHint = false) {
       const banners = [document.getElementById('monAnnounceBanner'), document.getElementById('ifiAnnounceBanner')];
       const statusText = blockedHint
@@ -1385,28 +1325,24 @@
     }
 
     function forceReplayAnnouncement() {
-      unlockIosAudio();
       const curAnn = state.currentAnnounce;
-      if (!curAnn) return;
-      state.isAnnouncing = true;
-      setBgmMode('none');
-      renderAnnounceBanners(curAnn.label, false);
-
       const restore = () => {
         clearAnnounceBanners();
         state.currentAnnounce = null;
         state.isAnnouncing = false;
-        syncBgmToTimeline();
       };
-
+      if (!curAnn) {
+        // 現在のタイムラインに応じてBGMを手動再開するフォールバック
+        const mode = state.simMs >= state.arrMs ? 'deplaning' : 'boarding';
+        setBgmMode(mode);
+        return;
+      }
       if (curAnn.type === 'speech') {
         startSpeechSequence(curAnn.jaText, curAnn.enText, restore);
         return;
       }
-
       const el = state.audio[curAnn.key];
       if (el) {
-        el.pause();
         el.currentTime = 0;
         el.onended = restore;
         el.play().catch(() => {});
@@ -1426,7 +1362,6 @@
         clearAnnounceBanners();
         state.currentAnnounce = null;
         state.isAnnouncing = false;
-        syncBgmToTimeline();
       };
 
       if (el) {
@@ -1450,7 +1385,6 @@
         clearAnnounceBanners();
         state.currentAnnounce = null;
         state.isAnnouncing = false;
-        syncBgmToTimeline();
       };
 
       startSpeechSequence(jaText, enText, restore);
@@ -2015,7 +1949,6 @@
     }
 
     function passSecurityGate() {
-      unlockIosAudio();
       document.getElementById('btnSecStart').disabled = true;
       document.getElementById('secGateL').classList.add('open');
       document.getElementById('secGateR').classList.add('open');
@@ -2035,7 +1968,6 @@
     }
 
     function passBoardingGate() {
-      unlockIosAudio();
       document.getElementById('btnBrdGo').disabled = true;
       document.getElementById('brdGateL').classList.add('open');
       document.getElementById('brdGateR').classList.add('open');
@@ -2058,20 +1990,7 @@
       startTimelineLoop();
     }
 
-    function resumeBgmIfNeeded() {
-      const expected = getExpectedBgmMode(state.simMs, state.depMs, state.arrMs);
-      if (expected === 'none') return;
-      const el = state.audio[expected];
-      if (!el) return;
-      state.bgmMode = expected;
-      if (el.paused && !el.ended) {
-        const p = el.play();
-        if (p && p.catch) p.catch(() => {});
-      }
-    }
-
     function selectLanguage(idx) {
-      unlockIosAudio();
       state.lang = LANGUAGES[idx];
       showScreen('screen-ifi');
       updateTimelineUI();
@@ -2286,9 +2205,6 @@
       }, 10000);
     }
 
-    document.addEventListener('pointerdown', () => {
-      if (!state.audioUnlocked) unlockIosAudio();
-    }, { passive: true });
     initAudio();
     initSelectors();
     startSlideshowLoop();
