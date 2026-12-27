@@ -151,24 +151,32 @@
       background: #fff;
       border: 2px solid #94a3b8;
       border-radius: 90px 28px 28px 90px;
-      padding: 18px 26px;
+      padding: 20px 30px;
       min-width: max-content;
     }
     .seat-row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 32px repeat(12, 34px);
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
     .row-num {
-      width: 28px;
+      width: 32px;
       font-size: 11px;
       font-weight: 700;
       color: var(--jal-muted);
       text-align: center;
     }
-    .aisle-gap { width: 16px; }
+    .aisle-gap {
+      width: 34px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      color: #cbd5e1;
+      font-size: 9px;
+    }
     .seat-btn {
-      width: 32px;
+      width: 34px;
       height: 28px;
       border-radius: 5px;
       border: 1px solid rgba(0,0,0,0.18);
@@ -179,6 +187,29 @@
       display: grid;
       place-items: center;
       transition: transform 0.08s ease;
+    }
+    .cabin-divider {
+      margin: 6px 0 4px 36px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+      border-left: 4px solid var(--jal-red);
+      display: flex;
+      justify-content: space-between;
+    }
+    .facility-bar {
+      margin: 4px 0 4px 36px;
+      padding: 5px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      background: #e2e8f0;
+      border-radius: 6px;
+      text-align: center;
+      letter-spacing: 0.06em;
     }
     .seat-btn:hover { transform: scale(1.08); }
     .seat-btn.F { background: var(--seat-f); }
@@ -707,85 +738,130 @@
       { code: 'it', label: 'Italiano', phase: { taxi: 'Rullaggio', climb: 'Salita', cruise: 'Crociera', descent: 'Discesa' }, remain: 'Tempo all’arrivo' }
     ];
 
-    // 添付12枚のシートマップ準拠の座席定義ジェネレータ
-    function buildRows(start, end, letters, cabin, aisleAfter, skipRows = [], extraRows = []) {
-      const out = [];
+    // 12スロット固定トラック（通路Lはidx 3、通路Rはidx 8で全キャビン整列）
+    // Track indices: 0:A, 1:B, 2:C, 3:AISLE_L, 4:D, 5:E, 6:F, 7:G, 8:AISLE_R, 9:H, 10:J, 11:K
+    const TRACK_MAP = { A: 0, B: 1, C: 2, D: 4, E: 5, F: 6, G: 7, H: 9, J: 10, K: 11 };
+
+    function makeRows(start, end, cols, cabin, extraRows = [], skipRows = []) {
+      const items = [];
       for (let r = start; r <= end; r++) {
         if (skipRows.includes(r)) continue;
-        const seats = letters.map(ch => ({
-          id: `${r}${ch}`,
-          col: ch,
-          cabin: extraRows.includes(r) ? 'E' : cabin
-        }));
-        out.push({ row: r, seats, aisleAfter });
+        items.push({
+          type: 'row',
+          row: r,
+          cabin: extraRows.includes(r) ? 'E' : cabin,
+          cols
+        });
       }
-      return out;
+      return items;
     }
 
     const AIRCRAFT_SEATMAPS = {
       'A350-900 (仕様1)': {
-        rows: [
-          ...buildRows(1, 2, ['A','C','D','G','H','K'], 'F', [1,3]),
-          ...buildRows(5, 19, ['A','C','D','E','F','G','H','K'], 'J', [1,5], [13,14,17,18]),
-          ...buildRows(27, 61, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [39,45])
+        items: [
+          { type: 'divider', label: 'ファーストクラス' },
+          ...makeRows(1, 2, ['A','C','D','G','H','K'], 'F'),
+          { type: 'divider', label: 'クラスJ' },
+          ...makeRows(5, 12, ['A','C','D','E','F','G','H','K'], 'J', [], [6,7,10]),
+          { type: 'facility', label: 'GALLEY / LAVATORY' },
+          ...makeRows(15, 19, ['A','C','D','E','F','G','H','K'], 'J', [], [17,18]),
+          { type: 'divider', label: '普通席' },
+          ...makeRows(27, 39, ['A','B','C','D','E','G','H','J','K'], 'Y', [39]),
+          ...makeRows(45, 61, ['A','B','C','D','E','G','H','J','K'], 'Y', [45], [46,47,48,49,50,51,54,55,56,57,58])
         ]
       },
       'A350-900 (仕様2)': {
-        rows: [
-          ...buildRows(1, 2, ['A','C','D','G','H','K'], 'F', [1,3]),
-          ...buildRows(5, 12, ['A','C','D','E','F','G','H','K'], 'J', [1,5], [6,7,10]),
-          ...buildRows(20, 61, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [39,45])
+        items: [
+          { type: 'divider', label: 'ファーストクラス' },
+          ...makeRows(1, 2, ['A','C','D','G','H','K'], 'F'),
+          { type: 'divider', label: 'クラスJ' },
+          ...makeRows(5, 12, ['A','C','D','E','F','G','H','K'], 'J', [], [6,7,10]),
+          { type: 'facility', label: 'GALLEY / LAVATORY' },
+          { type: 'divider', label: '普通席' },
+          ...makeRows(20, 39, ['A','B','C','D','E','G','H','J','K'], 'Y', [39]),
+          ...makeRows(45, 61, ['A','B','C','D','E','G','H','J','K'], 'Y', [45], [46,47,48,49,50,51,54,55,56,57,58])
         ]
       },
       'B787-8': {
-        rows: [
-          ...buildRows(1, 1, ['A','C','D','G','H','K'], 'F', [1,3]),
-          ...buildRows(5, 18, ['A','C','D','E','G','H','K'], 'J', [1,4], [6,7,8,10,11,12,13,14,17]),
-          ...buildRows(27, 57, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [45])
+        items: [
+          { type: 'divider', label: 'ファーストクラス' },
+          ...makeRows(1, 1, ['A','C','D','G','H','K'], 'F'),
+          { type: 'divider', label: 'クラスJ' },
+          ...makeRows(5, 9, ['A','C','D','G','H','K'], 'J', [9], [6,7,8]),
+          { type: 'facility', label: 'LAVATORY' },
+          ...makeRows(15, 18, ['A','C','D','G','H','K'], 'J', [], [17]),
+          { type: 'divider', label: '普通席' },
+          ...makeRows(27, 40, ['A','B','C','D','E','G','H','J','K'], 'Y'),
+          ...makeRows(45, 57, ['A','B','C','D','E','G','H','J','K'], 'Y', [45])
         ]
       },
       'B767-300ER (仕様1)': {
-        rows: [
-          ...buildRows(1, 1, ['A','C','D','H','K'], 'F', [1,3]),
-          ...buildRows(5, 11, ['A','C','D','E','G','H','K'], 'J', [1,4], [6,7,8,9,10]),
-          ...buildRows(15, 50, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [28,29])
+        items: [
+          { type: 'divider', label: 'ファーストクラス' },
+          ...makeRows(1, 1, ['A','C','D','H','K'], 'F'),
+          { type: 'divider', label: 'クラスJ' },
+          ...makeRows(5, 11, ['A','C','D','E','G','H','K'], 'J'),
+          { type: 'divider', label: '普通席' },
+          ...makeRows(15, 28, ['A','B','C','D','E','G','H','J','K'], 'Y', [20,28]),
+          ...makeRows(29, 50, ['A','B','C','D','E','G','H','J','K'], 'Y', [29])
         ]
       },
       'B767-300ER (仕様2)': {
-        rows: [
-          ...buildRows(1, 7, ['A','C','D','E','G','H','K'], 'J', [1,4], [2,3,4,5,6]),
-          ...buildRows(15, 50, ['A','B','C','D','E','G','H','J','K'], 'Y', [2,6], [], [28,29])
+        items: [
+          { type: 'divider', label: 'クラスJ' },
+          ...makeRows(1, 7, ['A','C','D','E','G','H','K'], 'J'),
+          { type: 'divider', label: '普通席' },
+          ...makeRows(15, 28, ['A','B','C','D','E','G','H','J','K'], 'Y', [20,22,28]),
+          ...makeRows(29, 50, ['A','B','C','D','E','G','H','J','K'], 'Y', [29])
         ]
       },
       'B737-800 (仕様1)': {
-        rows: [
-          ...buildRows(1, 4, ['A','C','H','J','K'], 'J', [1]),
-          ...buildRows(15, 39, ['A','B','C','H','J','K'], 'Y', [2], [], [22,23])
+        items: [
+          { type: 'divider', label: 'クラスJ' },
+          ...makeRows(1, 4, ['A','C','H','J','K'], 'J'),
+          { type: 'divider', label: '普通席' },
+          ...makeRows(15, 39, ['A','B','C','H','J','K'], 'Y', [22,23])
         ]
       },
       'B737-800 (仕様2)': {
-        rows: [
-          ...buildRows(1, 4, ['A','C','H','J','K'], 'J', [1]),
-          ...buildRows(7, 31, ['A','B','C','H','J','K'], 'Y', [2], [], [14,15])
+        items: [
+          { type: 'divider', label: 'クラスJ' },
+          ...makeRows(1, 4, ['A','C','H','J','K'], 'J'),
+          { type: 'divider', label: '普通席' },
+          ...makeRows(7, 31, ['A','B','C','H','J','K'], 'Y', [14,15])
         ]
       },
       'E190 (E90)': {
-        rows: [
-          ...buildRows(1, 5, ['A','H','K'], 'J', [0]),
-          ...buildRows(15, 34, ['A','C','H','K'], 'Y', [1], [], [20])
+        items: [
+          { type: 'divider', label: 'クラスJ' },
+          ...makeRows(1, 5, ['A','H','K'], 'J'),
+          { type: 'divider', label: '普通席' },
+          ...makeRows(15, 34, ['A','C','H','K'], 'Y', [20])
         ]
       },
       'E170 (E70)': {
-        rows: buildRows(1, 19, ['A','C','H','K'], 'Y', [1], [], [10,19])
+        items: [
+          { type: 'divider', label: '普通席' },
+          ...makeRows(1, 19, ['A','C','H','K'], 'Y', [10,19])
+        ]
       },
       'ATR72-600': {
-        rows: buildRows(1, 18, ['A','B','C','D'], 'Y', [1], [], [1,5,6,17,18])
+        items: [
+          { type: 'divider', label: '普通席' },
+          ...makeRows(1, 18, ['A','B','J','K'], 'Y', [1,5,6,17,18])
+        ]
       },
       'ATR42-600': {
-        rows: buildRows(1, 13, ['A','B','C','D'], 'Y', [1], [], [1,2,7,12,13])
+        items: [
+          { type: 'divider', label: '普通席' },
+          ...makeRows(1, 13, ['A','B','J','K'], 'Y', [1,2,7,12,13])
+        ]
       },
       'DHC-8-400': {
-        rows: buildRows(1, 13, ['A','C','H','K'], 'Y', [1], [5,8,9], [1,12,13])
+        items: [
+          { type: 'divider', label: '普通席' },
+          ...makeRows(1, 13, ['A','C','H','K'], 'Y', [1,12,13], [5,8,9])
+        ]
       }
     };
 
@@ -914,33 +990,65 @@
       const container = document.getElementById('seatmapContainer');
       container.innerHTML = '';
 
-      map.rows.forEach(rowObj => {
+      map.items.forEach(item => {
+        if (item.type === 'divider') {
+          const div = document.createElement('div');
+          div.className = 'cabin-divider';
+          div.textContent = item.label;
+          container.appendChild(div);
+          return;
+        }
+        if (item.type === 'facility') {
+          const fac = document.createElement('div');
+          fac.className = 'facility-bar';
+          fac.textContent = item.label;
+          container.appendChild(fac);
+          return;
+        }
+
         const rowEl = document.createElement('div');
         rowEl.className = 'seat-row';
         const numEl = document.createElement('div');
         numEl.className = 'row-num';
-        numEl.textContent = rowObj.row;
+        numEl.textContent = item.row;
         rowEl.appendChild(numEl);
 
-        rowObj.seats.forEach((s, idx) => {
+        const byTrack = {};
+        item.cols.forEach(col => {
+          const t = TRACK_MAP[col];
+          if (t !== undefined) byTrack[t] = col;
+        });
+
+        for (let t = 0; t < 12; t++) {
+          if (t === 3 || t === 8) {
+            const gap = document.createElement('div');
+            gap.className = 'aisle-gap';
+            gap.textContent = '│';
+            rowEl.appendChild(gap);
+            continue;
+          }
+          const col = byTrack[t];
+          if (!col) {
+            const empty = document.createElement('div');
+            empty.style.width = '34px';
+            empty.style.height = '28px';
+            rowEl.appendChild(empty);
+            continue;
+          }
+          const seatId = `${item.row}${col}`;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `seat-btn ${s.cabin} ${state.selectedSeat === s.id ? 'selected' : ''}`;
-          btn.textContent = s.col;
-          btn.title = `${s.id}`;
+          btn.className = `seat-btn ${item.cabin} ${state.selectedSeat === seatId ? 'selected' : ''}`;
+          btn.textContent = col;
+          btn.title = seatId;
           btn.onclick = () => {
-            state.selectedSeat = s.id;
-            state.selectedCabin = s.cabin;
-            document.getElementById('selectedSeatLabel').textContent = s.id;
+            state.selectedSeat = seatId;
+            state.selectedCabin = item.cabin;
+            document.getElementById('selectedSeatLabel').textContent = seatId;
             renderSeatmap();
           };
           rowEl.appendChild(btn);
-          if (rowObj.aisleAfter.includes(idx)) {
-            const gap = document.createElement('div');
-            gap.className = 'aisle-gap';
-            rowEl.appendChild(gap);
-          }
-        });
+        }
         container.appendChild(rowEl);
       });
       document.getElementById('selectedSeatLabel').textContent = state.selectedSeat;
