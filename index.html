@@ -692,10 +692,10 @@
   <script>
     // 到着5分前・到着時刻の自動音声台本（後から編集可能）
     const AUTO_ANNOUNCE_SCRIPTS = {
-      landing_ja: 'まもなく着陸いたします。シートベルトをしっかりと締め、テーブルや座席を元の位置にお戻しください。',
-      landing_en: 'We will be landing shortly. Please fasten your seatbelts securely and return your tray tables and seatbacks to their upright positions.',
-      arrival_ja: 'ただいま到着いたしました。本日も日本航空をご利用いただき、誠にありがとうございました。',
-      arrival_en: 'We have arrived at our destination. Thank you for flying Japan Airlines today.'
+      landing_ja: '皆様、ただいま着陸いたしました。この飛行機は駐機場に到着いたします。飛行機が完全に停止し、シートベルト着用のサインが消えるまで、シートベルトはそのままお締めください。上の棚をお開けになる際には、手荷物が滑り出ることがありますので、十分ご注意ください。ただいまから全ての電子機器をご利用をいただけます。またお降りの際には、携帯電話などのお忘れ物をなさいませんよう、お座席周りをもう一度お確かめください。今日もワンワールドアライアンスメンバー、日本航空をご利用くださいまして、ありがとうございました。',
+      landing_en: 'We have just landed. We will arrive at gate. Please make sure to keep your seatbelt fastened until aircraft stop completely and the seatbelt sign is off. Please take care when you open your overhead compartments as the items may slip out. You may use all electronic devices. Please check to make sure you have nothing behind it specially cellphones and electronic devices. Thank you.',
+      arrival_ja: '皆様、まもなく駐機場に到着いたします。シートベルト着用のサインが消えるまで、シートベルトはそのままお締めください。なお降機の際は、前方のお客様よりご案内いたします。皆様のご理解、ご協力をお願いいたします。',
+      arrival_en: 'We will reach our parking spot shortly. Please make sure to keep your seatbelt fastened until the seatbelt sign is off. Passengers in the front of the air craft will deplane first. Thank you for your understanding and cooperation. Thank you.'
     };
 
     const AIRPORTS = {
@@ -759,108 +759,155 @@
     const AIRCRAFT_SEATMAPS = {
       'A350-900 (仕様1)': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: 'ファーストクラス' },
           ...makeRows(1, 2, ['A','C','D','G','H','K'], 'F'),
           { type: 'divider', label: 'クラスJ' },
-          ...makeRows(5, 12, ['A','C','D','E','F','G','H','K'], 'J', [], [6,7,10]),
-          { type: 'facility', label: 'GALLEY / LAVATORY' },
-          ...makeRows(15, 19, ['A','C','D','E','F','G','H','K'], 'J', [], [17,18]),
+          ...makeRows(5, 11, ['A','C','D','E','F','G','H','K'], 'J', [], []),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
+          ...makeRows(15, 19, ['A','C','D','E','F','G','H','K'], 'J', [], []),
           { type: 'divider', label: '普通席' },
-          ...makeRows(27, 39, ['A','B','C','D','E','G','H','J','K'], 'Y', [39]),
-          ...makeRows(45, 61, ['A','B','C','D','E','G','H','J','K'], 'Y', [45], [46,47,48,49,50,51,54,55,56,57,58])
+          ...makeRows(27, 39, ['A','B','C','D','E','G','H','J','K'], 'Y', []),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(45, 59, ['A','B','C','D','E','G','H','J','K'], 'Y', [45], []),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'A350-900 (仕様2)': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: 'ファーストクラス' },
           ...makeRows(1, 2, ['A','C','D','G','H','K'], 'F'),
           { type: 'divider', label: 'クラスJ' },
-          ...makeRows(5, 12, ['A','C','D','E','F','G','H','K'], 'J', [], [6,7,10]),
-          { type: 'facility', label: 'GALLEY / LAVATORY' },
+          ...makeRows(5, 11, ['A','C','D','E','F','G','H','K'], 'J', [], []),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: '普通席' },
-          ...makeRows(20, 39, ['A','B','C','D','E','G','H','J','K'], 'Y', [39]),
-          ...makeRows(45, 61, ['A','B','C','D','E','G','H','J','K'], 'Y', [45], [46,47,48,49,50,51,54,55,56,57,58])
+          ...makeRows(20, 39, ['A','B','C','D','E','G','H','J','K'], 'Y', []),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(45, 59, ['A','B','C','D','E','G','H','J','K'], 'Y', [45], []),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'B787-8': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: 'ファーストクラス' },
           ...makeRows(1, 1, ['A','C','D','G','H','K'], 'F'),
           { type: 'divider', label: 'クラスJ' },
-          ...makeRows(5, 9, ['A','C','D','G','H','K'], 'J', [9], [6,7,8]),
-          { type: 'facility', label: 'LAVATORY' },
-          ...makeRows(15, 18, ['A','C','D','G','H','K'], 'J', [], [17]),
+          ...makeRows(5, 9, ['A','C','D','E','G','H','K'], 'J', [], []),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
+          ...makeRows(16, 18, ['A','C','D','E','G','H','K'], 'J', [], []),
           { type: 'divider', label: '普通席' },
-          ...makeRows(27, 40, ['A','B','C','D','E','G','H','J','K'], 'Y'),
-          ...makeRows(45, 57, ['A','B','C','D','E','G','H','J','K'], 'Y', [45])
+          ...makeRows(28, 40, ['A','B','C','D','E','G','H','J','K'], 'Y'),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
+          ...makeRows(45, 56, ['A','B','C','D','E','G','H','J','K'], 'Y', [45]),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'B767-300ER (仕様1)': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: 'ファーストクラス' },
           ...makeRows(1, 1, ['A','C','D','H','K'], 'F'),
           { type: 'divider', label: 'クラスJ' },
-          ...makeRows(5, 11, ['A','C','D','E','G','H','K'], 'J'),
+          ...makeRows(5, 11, ['A','C','D','G','H','K'], 'J'),
           { type: 'divider', label: '普通席' },
-          ...makeRows(15, 28, ['A','B','C','D','E','G','H','J','K'], 'Y', [20,28]),
-          ...makeRows(29, 50, ['A','B','C','D','E','G','H','J','K'], 'Y', [29])
+          ...makeRows(15, 21, ['A','C','D','E','G','H','K'], 'Y', []),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
+          ...makeRows(28, 28, ['A','C','H','K'], 'Y', [28]),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(29, 50, ['A','C','D','E','G','H','K'], 'Y', [29]),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'B767-300ER (仕様2)': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: 'クラスJ' },
-          ...makeRows(1, 7, ['A','C','D','E','G','H','K'], 'J'),
+          ...makeRows(1, 7, ['A','C','D','G','H','K'], 'J'),
           { type: 'divider', label: '普通席' },
-          ...makeRows(15, 28, ['A','B','C','D','E','G','H','J','K'], 'Y', [20,22,28]),
-          ...makeRows(29, 50, ['A','B','C','D','E','G','H','J','K'], 'Y', [29])
+          ...makeRows(15, 22, ['A','C','D','E','G','H','K'], 'Y', []),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
+          ...makeRows(28, 28, ['A','C','H','K'], 'Y', [28]),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(29, 50, ['A','C','D','E','G','H','K'], 'Y', [29]),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'B737-800 (仕様1)': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: 'クラスJ' },
           ...makeRows(1, 4, ['A','C','H','J','K'], 'J'),
           { type: 'divider', label: '普通席' },
-          ...makeRows(15, 39, ['A','B','C','H','J','K'], 'Y', [22,23])
+          ...makeRows(15, 15, ['A','C','H','J','K'], 'Y'),
+          ...makeRows(16, 21, ['A','B','C','H','J','K'], 'Y', []),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(22, 22, ['A','B','C','H','J','K'], 'Y', [22]),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(23, 38, ['A','B','C','H','J','K'], 'Y', [23]),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'B737-800 (仕様2)': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: 'クラスJ' },
           ...makeRows(1, 4, ['A','C','H','J','K'], 'J'),
           { type: 'divider', label: '普通席' },
-          ...makeRows(7, 31, ['A','B','C','H','J','K'], 'Y', [14,15])
+          ...makeRows(7, 7, ['A','C','H','J','K'], 'Y'),
+          ...makeRows(8, 13, ['A','B','C','H','J','K'], 'Y', []),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(14, 14, ['A','B','C','H','J','K'], 'Y', [14]),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(15, 30, ['A','B','C','H','J','K'], 'Y', [15]),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'E190 (E90)': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: 'クラスJ' },
           ...makeRows(1, 5, ['A','H','K'], 'J'),
           { type: 'divider', label: '普通席' },
-          ...makeRows(15, 34, ['A','C','H','K'], 'Y', [20])
+          ...makeRows(15, 19, ['A','C','H','K'], 'Y', []),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(20, 34, ['A','C','H','K'], 'Y', [20]),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'E170 (E70)': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' },
           { type: 'divider', label: '普通席' },
-          ...makeRows(1, 19, ['A','C','H','K'], 'Y', [10,19])
+          ...makeRows(1, 19, ['A','C','H','K'], 'Y', []),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'ATR72-600': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY' },
           { type: 'divider', label: '普通席' },
-          ...makeRows(1, 18, ['A','B','J','K'], 'Y', [1,5,6,17,18])
+          ...makeRows(1, 17, ['A','B','C','D'], 'Y', [1]),
+          { type: 'facility', label: 'EXIT / GALLEY / LAVATORY' }
         ]
       },
       'ATR42-600': {
         items: [
           { type: 'divider', label: '普通席' },
-          ...makeRows(1, 13, ['A','B','J','K'], 'Y', [1,2,7,12,13])
+          ...makeRows(1, 1, ['C','D'], 'Y', [1]),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(2, 12, ['A','B','C','D'], 'Y', [2]),
+          { type: 'facility', label: 'EXIT / GALLEY /  LAVATORY' }
         ]
       },
       'DHC-8-400': {
         items: [
+          { type: 'facility', label: 'EXIT / GALLEY /  LAVATORY' },
           { type: 'divider', label: '普通席' },
-          ...makeRows(1, 13, ['A','C','H','K'], 'Y', [1,12,13], [5,8,9])
+          ...makeRows(2, 11, ['A','C','H','K'], 'Y', [], []),
+          { type: 'facility', label: 'EXIT' },
+          ...makeRows(12, 13, ['A','C','H','K'], 'Y', [12], [])
         ]
       }
     };
@@ -1145,7 +1192,7 @@
       document.getElementById('btnSecStart').disabled = true;
       document.getElementById('secGateL').classList.add('open');
       document.getElementById('secGateR').classList.add('open');
-      playAudioKey('secChime', 880);
+      playAudioKey('secChime', 1040);
       document.getElementById('secStatusText').textContent = '保安検査場を通過しました。搭乗口へ進みます…';
       setTimeout(() => {
         const t = state.ticket;
@@ -1164,7 +1211,7 @@
       document.getElementById('btnBrdGo').disabled = true;
       document.getElementById('brdGateL').classList.add('open');
       document.getElementById('brdGateR').classList.add('open');
-      playAudioKey('gateChime', 1174);
+      playAudioKey('gateChime', 1040);
       document.getElementById('brdStatusText').textContent = '搭乗完了。機内モニターへ移動します…';
       setTimeout(() => {
         enterCabinMonitor();
