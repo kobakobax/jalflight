@@ -1410,7 +1410,8 @@
       const dCode = state.ticket.dest;
       const [lat1, lon1] = AIRPORT_COORDS[oCode] || [35.55, 139.78];
       const [lat2, lon2] = AIRPORT_COORDS[dCode] || [34.86, 136.81];
-
+      const prog = computeFlightProgress(cur, dep, arr);
+      
       // 出発地・到着地が入るように自動ズーム範囲を計算（余白を十分にとる）
       const latSpanRaw = Math.abs(lat2 - lat1);
       const lonSpanRaw = Math.abs(lon2 - lon1);
@@ -1567,7 +1568,7 @@
       ctx.setLineDash([]);
 
       // 飛行済み航路（直線・JALレッド）
-      const t = Math.max(0, Math.min(1, pct / 100));
+      const t = prog.movePct / 100;
       const px = lerp(x1, x2, t);
       const py = lerp(y1, y2, t);
       ctx.strokeStyle = '#c8102e';
@@ -1584,7 +1585,7 @@
       const curLon = lerp(lon1, lon2, t).toFixed(2);
 
       let altFt = 0;
-      if (cur >= dep && cur <= arr) {
+      if (!prog.isGroundTaxi) {
         if (t < 0.2) altFt = Math.round((t / 0.2) * 36000);
         else if (t > 0.8) altFt = Math.round(((1 - t) / 0.2) * 36000);
         else altFt = 36000;
@@ -1986,8 +1987,8 @@
       document.getElementById('monClock').textContent = clock;
       document.getElementById('ifiSimClock').textContent = clock;
 
-      const total = Math.max(1, arr - dep);
-      const pct = Math.max(0, Math.min(100, ((cur - dep) / total) * 100));
+      const prog = computeFlightProgress(cur, dep, arr);
+      const pct = prog.movePct
       document.getElementById('ifiProgressFill').style.width = `${pct}%`;
 
       const remainMs = Math.max(0, arr - cur);
@@ -1995,7 +1996,7 @@
       const remSec = Math.floor((remainMs % 60000) / 1000);
       document.getElementById('ifiRemainTime').textContent = `${String(remMin).padStart(2,'0')}:${String(remSec).padStart(2,'0')}`;
 
-      let phaseKey = 'taxi';
+      let phaseKey = prog.phaseKey;
       let planeX = 80;
       let planeY = 112;
       let planeRot = 0;
@@ -2033,8 +2034,11 @@
 
         let altFt = 0;
         let gsKt = 0;
-        let altSub = '地上待機 / 走行';
-        if (cur >= dep && cur <= arr) {
+        let altSub = cur >= prog.taxiEndStart
+          ? (cur >= arr ? '到着済（地上走行）' : '地上走行（到着地）')
+          : '地上走行（出発地）';
+
+        if (!prog.isGroundTaxi) {
           const ratio = pct / 100;
           if (ratio < 0.2) {
             altFt = Math.round((ratio / 0.2) * 36000);
@@ -2049,10 +2053,6 @@
             gsKt = 465;
             altSub = '巡航高度';
           }
-        } else if (cur > arr) {
-          altFt = 0;
-          gsKt = 0;
-          altSub = '到着済';
         }
 
         const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
