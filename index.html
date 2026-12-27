@@ -828,8 +828,9 @@
           </div>
           <div class="monitor-red-panel">
             <div>
-              <div id="monSeat" style="font-size:100px;font-weight:900;">--</div>
-              <div style="margin-top:8px;font-size:40px;font-weight:700;">ご搭乗ありがとうございます</div>
+              <div style="font-size:12px;opacity:0.9;">SEAT</div>
+              <div id="monSeat" style="font-size:36px;font-weight:900;">--</div>
+              <div style="margin-top:8px;font-weight:700;">ご搭乗ありがとうございます</div>
             </div>
             <div>
               <div style="font-size:12px;margin-bottom:6px;font-weight:700;">言語を選択（スクロール）</div>
@@ -845,7 +846,7 @@
       <div id="ifiAnnounceBanner" class="announce-banner"></div>
 
       <div id="safetyVideoWrap" class="card" style="display:none;background:#000;text-align:center;">
-        <video id="safetyVideo" controls playsinline style="width:100%;max-height:800px;border-radius:10px;" onended="onSafetyVideoEnded()">
+        <video id="safetyVideo" controls playsinline style="width:100%;max-height:650px;border-radius:10px;" onended="onSafetyVideoEnded()">
           <source src="assets/video/safety_video.mp4" type="video/mp4" />
         </video>
       </div>
@@ -1289,6 +1290,13 @@
       el.play().catch(() => {});
     }
 
+    function getExpectedBgmMode(cur = state.simMs) {
+      if (state.isAnnouncing || state.inSafetyVideo) return 'none';
+      if (cur < state.depMs) return 'boarding';
+      if (cur >= state.arrMs) return 'deplaning';
+      return 'none';
+    }
+
     function setBgmMode(mode) {
       const prev = state.bgmMode;
       state.bgmMode = mode;
@@ -1361,9 +1369,7 @@
         state.isAnnouncing = false;
       };
       if (!curAnn) {
-        // 現在のタイムラインに応じてBGMを手動再開するフォールバック
-        const mode = state.simMs >= state.arrMs ? 'deplaning' : 'boarding';
-        setBgmMode(mode);
+        setBgmMode(getExpectedBgmMode());
         return;
       }
       if (curAnn.type === 'speech') {
@@ -1392,8 +1398,7 @@
         state.currentAnnounce = null;
         state.isAnnouncing = false;
         if (!state.inSafetyVideo) {
-          const nextBgm = state.simMs >= state.arrMs ? 'deplaning' : 'boarding';
-          setBgmMode(nextBgm);
+          setBgmMode(getExpectedBgmMode());
         }
       };
 
@@ -1419,8 +1424,7 @@
         state.currentAnnounce = null;
         state.isAnnouncing = false;
         if (!state.inSafetyVideo) {
-          const nextBgm = state.simMs >= state.arrMs ? 'deplaning' : 'boarding';
-          setBgmMode(nextBgm);
+          setBgmMode(getExpectedBgmMode());
         }
       };
 
@@ -2015,15 +2019,23 @@
       }, 1400);
     }
 
+    function syncBgmWithTimeline() {
+      const activeScreen = document.querySelector('.screen.active')?.id;
+      const inCabinOrFlight = (activeScreen === 'screen-monitor' || activeScreen === 'screen-ifi');
+      if (!inCabinOrFlight) return;
+      const expected = getExpectedBgmMode();
+      if (state.bgmMode !== expected) {
+        setBgmMode(expected);
+      }
+    }
+
     function enterCabinMonitor() {
       const t = state.ticket;
       document.getElementById('monFlightInfo').textContent = `${t.flight} ${t.origin}→${t.dest}`;
       document.getElementById('monSeat').textContent = t.seat;
       showScreen('screen-monitor');
       startSlideshowLoop();
-      if (!state.isAnnouncing && state.simMs < state.depMs) {
-        setBgmMode('boarding');
-      }
+      syncBgmWithTimeline();
       startTimelineLoop();
     }
 
@@ -2051,6 +2063,7 @@
         state.lastTickMs = now;
         state.simMs += dt;
         checkEvents();
+        syncBgmWithTimeline();
         updateTimelineUI();
       }, 250);
     }
@@ -2085,10 +2098,7 @@
         ] : []),
         ['am5', arr - 5 * m,  () => speakSequence(AUTO_ANNOUNCE_SCRIPTS.landing_ja, AUTO_ANNOUNCE_SCRIPTS.landing_en)],
         ['arr', arr,          () => {
-          speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en);
-          if (state.bgmMode !== 'deplaning') {
-            setBgmMode('deplaning');
-          }
+          speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en, '到着アナウンス');
         }]
       ];
 
@@ -2199,10 +2209,12 @@
     }
     function jumpOffset(minFromDep) {
       state.simMs = state.depMs + minFromDep * 60000;
+      syncBgmWithTimeline();
       updateTimelineUI();
     }
     function jumpOffsetToArrival(minFromArr) {
       state.simMs = state.arrMs + minFromArr * 60000;
+      syncBgmWithTimeline();
       updateTimelineUI();
     }
     function resetSim() {
