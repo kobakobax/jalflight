@@ -2052,8 +2052,9 @@
       document.getElementById('monSeat').textContent = t.seat;
       showScreen('screen-monitor');
       startSlideshowLoop();
-      syncBgmToTimeline();
-      resumeBgmIfNeeded();
+      if (state.bgmMode !== 'boarding' && state.simMs < state.depMs) {
+        setBgmMode('boarding');
+      }
       startTimelineLoop();
     }
 
@@ -2074,13 +2075,6 @@
       state.lang = LANGUAGES[idx];
       showScreen('screen-ifi');
       updateTimelineUI();
-      // iOS Safari の画面切替・レイアウト変更時に BGM が中断されるのを防ぐため再同期＋明示再生
-      syncBgmToTimeline();
-      resumeBgmIfNeeded();
-      setTimeout(() => {
-        syncBgmToTimeline();
-        resumeBgmIfNeeded();
-      }, 120);
     }
 
     function backToMonitor() {
@@ -2102,13 +2096,6 @@
         state.simMs += dt;
         checkEvents();
         updateTimelineUI();
-        const expected = getExpectedBgmMode(state.simMs, state.depMs, state.arrMs);
-        if (expected !== 'none') {
-          const el = state.audio[expected];
-          if (el && el.paused && state.audioUnlocked) {
-            el.play().catch(() => {});
-          }
-        }
       }, 250);
     }
 
@@ -2138,7 +2125,9 @@
         ['am5', arr - 5 * m,  () => speakSequence(AUTO_ANNOUNCE_SCRIPTS.landing_ja, AUTO_ANNOUNCE_SCRIPTS.landing_en)],
         ['arr', arr,          () => {
           speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en);
-          setBgmMode('deplaning');
+          if (state.bgmMode !== 'deplaning') {
+            setBgmMode('deplaning');
+          }
         }]
       ];
 
@@ -2155,7 +2144,9 @@
       document.body.classList.remove('safety-video-mode');
       document.getElementById('safetyVideoWrap').style.display = 'none';
       document.getElementById('ifiDashboard').style.display = 'block';
-      syncBgmToTimeline();
+      if (state.simMs >= state.arrMs && state.bgmMode !== 'deplaning') {
+        setBgmMode('deplaning');
+      }
     }
 
     function updateTimelineUI() {
@@ -2297,20 +2288,7 @@
 
     document.addEventListener('pointerdown', () => {
       if (!state.audioUnlocked) unlockIosAudio();
-      resumeBgmIfNeeded();
     }, { passive: true });
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && state.ticket) {
-        syncBgmToTimeline();
-        resumeBgmIfNeeded();
-      }
-    });
-    window.addEventListener('pageshow', () => {
-      if (state.ticket) {
-        syncBgmToTimeline();
-        resumeBgmIfNeeded();
-      }
-    });
     initAudio();
     initSelectors();
     startSlideshowLoop();
