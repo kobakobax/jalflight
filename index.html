@@ -353,11 +353,47 @@
     .monitor-ticket-panel {
       background: #fff;
       color: var(--jal-ink);
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 16px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+    }
+    .monitor-left-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .slideshow-box {
+      position: relative;
+      flex: 1;
+      min-height: 260px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slideshow-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .slideshow-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: #334155;
     }
     .monitor-red-panel {
       background: var(--jal-red);
@@ -491,11 +527,16 @@
       width: 100%;
       height: 100%;
     }
+    body.inflight-mode #screen-monitor {
+      background: #ffffff;
+    }
     body.inflight-mode #screen-monitor .monitor-frame {
       width: 100%;
       height: 100%;
       border-radius: 0;
       border: 14px solid #ffffff;
+      background: #ffffff;
+      color: #0f172a;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -507,7 +548,7 @@
       height: 100%;
     }
     body.inflight-mode #screen-ifi {
-      background: #ffffff;
+      background: #071322;
       padding: 14px;
       box-sizing: border-box;
       display: flex;
@@ -520,18 +561,18 @@
       justify-content: space-between;
       border-radius: 12px;
       overflow: auto;
-      background: #ffffff;
-      color: #0f172a;
-      border: 2px solid #cbd5e1;
+      background: linear-gradient(135deg, #0b192c, #132c4a);
+      color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.18);
       box-shadow: none;
     }
     .map-card {
       margin-top: 14px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.2);
       border-radius: 12px;
       padding: 12px;
-      color: #0f172a;
+      color: #f8fafc;
     }
     .map-header {
       display: flex;
@@ -541,7 +582,7 @@
       margin-bottom: 8px;
       gap: 8px;
       flex-wrap: wrap;
-      color: #0f172a;
+      color: #e2e8f0;
     }
     .telemetry-grid {
       display: grid;
@@ -550,48 +591,46 @@
       margin-top: 12px;
     }
     .telemetry-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 10px;
       padding: 10px 12px;
     }
     .telemetry-label {
       font-size: 10px;
       font-weight: 700;
-      color: #64748b;
+      color: #94a3b8;
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
     .telemetry-val {
       font-size: 18px;
       font-weight: 900;
-      color: #0f172a;
+      color: #ffffff;
       margin-top: 2px;
     }
     .telemetry-sub {
       font-size: 11px;
-      color: #475569;
+      color: #cbd5e1;
       margin-top: 2px;
     }
     .map-canvas-wrap {
       width: 100%;
-      overflow-x: auto;
       display: flex;
       justify-content: center;
-      background: #ffffff;
+      background: #0d233a;
       border-radius: 8px;
+      overflow: hidden;
     }
     #flightMapCanvas {
-      width: 1040px;
-      height: 260px;
-      min-width: 1040px;
-      max-width: none;
-      aspect-ratio: 1040 / 260;
-      flex: 0 0 auto;
+      width: 100%;
+      max-width: 1040px;
+      height: auto;
+      aspect-ratio: 4 / 1;
       display: block;
       border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
+      border: 1px solid #334155;
+      background: #0d233a;
     }
 
     @media (max-width: 760px) {
@@ -636,7 +675,7 @@
           </div>
           <div>
             <label for="passengerName">搭乗者氏名（ローマ字/漢字）</label>
-            <input type="text" id="passengerName" placeholder="例: KOBAYASHI YUKI" value="KOBAYASHI YUKI" />
+            <input type="text" id="passengerName" placeholder="例: YAMADA TARO" value="YAMADA TARO" />
           </div>
           <div>
             <label>自動算出：飛行時間 / 到着時刻</label>
@@ -714,7 +753,29 @@
         </div>
         <div id="monAnnounceBanner" class="announce-banner"></div>
         <div class="monitor-split">
-          <div class="monitor-ticket-panel" id="monitorTicketMini"></div>
+          <div class="monitor-ticket-panel">
+            <div class="monitor-left-header">
+              <strong style="font-size:13px;" id="monLeftTitle">ご搭乗券</strong>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-primary" id="btnShowTicketMode" onclick="setMonitorLeftMode('ticket')">搭乗券</button>
+                <button type="button" class="btn btn-outline" id="btnShowPhotoMode" onclick="setMonitorLeftMode('photos')">写真スライドショー</button>
+              </div>
+            </div>
+            <div id="monitorTicketMini"></div>
+            <div id="monitorSlideshowWrap" style="display:none;flex:1;flex-direction:column;">
+              <div class="slideshow-box">
+                <img id="slidePhotoImg" src="assets/photos/plane_01.jpg" alt="JAL Aircraft" />
+              </div>
+              <div class="slideshow-controls">
+                <button type="button" class="btn btn-outline" onclick="prevSlidePhoto()">前へ</button>
+                <span id="slidePhotoCaption">1 / 11 — plane_01.jpg</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-outline" id="btnSlideAuto" onclick="toggleSlideAuto()">自動再生: ON</button>
+                  <button type="button" class="btn btn-outline" onclick="nextSlidePhoto()">次へ</button>
+                </div>
+              </div>
+            </div>
+          </div>
           <div class="monitor-red-panel">
             <div>
               <div style="font-size:12px;opacity:0.9;">SEAT</div>
@@ -761,10 +822,10 @@
         </div>
 
         <!-- 飛行状態イラスト (SVG) -->
-        <svg viewBox="0 0 800 150" style="width:100%;max-height:150px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;">
-          <line x1="40" y1="125" x2="760" y2="125" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6" />
+        <svg viewBox="0 0 800 150" style="width:100%;max-height:150px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);border-radius:10px;">
+          <line x1="40" y1="125" x2="760" y2="125" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="6 6" />
           <g id="planeSvg" transform="translate(80,112)">
-            <path d="M-26,4 L8,0 L28,-10 L34,-8 L18,3 L34,7 L34,11 L12,8 L-10,15 L-16,15 L-8,7 L-26,8 Z" fill="#0f172a" />
+            <path d="M-26,4 L8,0 L28,-10 L34,-8 L18,3 L34,7 L34,11 L12,8 L-10,15 L-16,15 L-8,7 L-26,8 Z" fill="#fff" />
           </g>
         </svg>
 
@@ -810,7 +871,10 @@
 
         <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <span id="ifiStatusDesc" style="font-size:14px;">--</span>
-          <button class="btn btn-outline" onclick="backToMonitor()">言語選択モニターへ戻る</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="toggleTicketOverlay()">搭乗券表示</button>
+            <button class="btn btn-outline" onclick="backToMonitor()">言語選択モニターへ戻る</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1244,12 +1308,12 @@
       if (canvas.height !== h) canvas.height = h;
       ctx.clearRect(0, 0, w, h);
 
-      // 白背景
-      ctx.fillStyle = '#ffffff';
+      // 黒基調背景
+      ctx.fillStyle = '#0d233a';
       ctx.fillRect(0, 0, w, h);
 
-      // 薄いグリッド
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+      // グリッド
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
       ctx.lineWidth = 1;
       for (let x = 0; x <= w; x += 65) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -1276,8 +1340,8 @@
         [[33.9,130.9],[32.7,131.8],[31.2,131.1],[31.6,130.2],[33.2,129.6]],
         [[26.8,128.3],[26.1,127.6],[24.3,124.1],[24.8,125.3]]
       ];
-      ctx.fillStyle = '#f1f5f9';
-      ctx.strokeStyle = '#94a3b8';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.16)';
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
       ctx.lineWidth = 1.5;
       islands.forEach(poly => {
         ctx.beginPath();
@@ -1296,7 +1360,7 @@
       const ctrlY = Math.min(y1, y2) - Math.hypot(x2 - x1, y2 - y1) * 0.14;
 
       // 全航路（破線）
-      ctx.strokeStyle = '#64748b';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.setLineDash([6, 6]);
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -1342,9 +1406,9 @@
 
       // 空港マーカー
       [[x1, y1, oCode], [x2, y2, dCode]].forEach(([ax, ay, code]) => {
-        ctx.fillStyle = '#0284c7';
+        ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.arc(ax, ay, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#f8fafc';
         ctx.font = 'bold 12px sans-serif';
         ctx.fillText(code, ax + 8, ay + 4);
       });
@@ -1828,6 +1892,70 @@
       window.speechSynthesis?.cancel();
       document.body.classList.remove('inflight-mode');
       showScreen('screen-setup');
+    }
+
+
+    const AIRCRAFT_PHOTOS = Array.from({ length: 11 }, (_, i) => {
+      const n = String(i + 1).padStart(2, '0');
+      return { src: `assets/photos/plane_${n}.jpg`, label: `plane_${n}.jpg` };
+    });
+    let slideIndex = 0;
+    let slideTimer = null;
+    let slideAuto = true;
+
+    function renderSlidePhoto() {
+      const item = AIRCRAFT_PHOTOS[slideIndex];
+      const img = document.getElementById('slidePhotoImg');
+      const cap = document.getElementById('slidePhotoCaption');
+      if (img) img.src = item.src;
+      if (cap) cap.textContent = `${slideIndex + 1} / ${AIRCRAFT_PHOTOS.length} — ${item.label}`;
+    }
+
+    function nextSlidePhoto() {
+      slideIndex = (slideIndex + 1) % AIRCRAFT_PHOTOS.length;
+      renderSlidePhoto();
+    }
+
+    function prevSlidePhoto() {
+      slideIndex = (slideIndex - 1 + AIRCRAFT_PHOTOS.length) % AIRCRAFT_PHOTOS.length;
+      renderSlidePhoto();
+    }
+
+    function startSlideTimer() {
+      stopSlideTimer();
+      if (!slideAuto) return;
+      slideTimer = setInterval(nextSlidePhoto, 4000);
+    }
+
+    function stopSlideTimer() {
+      if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+    }
+
+    function toggleSlideAuto() {
+      slideAuto = !slideAuto;
+      const btn = document.getElementById('btnSlideAuto');
+      if (btn) btn.textContent = `自動再生: ${slideAuto ? 'ON' : 'OFF'}`;
+      if (slideAuto) startSlideTimer(); else stopSlideTimer();
+    }
+
+    function setMonitorLeftMode(mode) {
+      const ticketEl = document.getElementById('monitorTicketMini');
+      const slideEl = document.getElementById('monitorSlideshowWrap');
+      const titleEl = document.getElementById('monLeftTitle');
+      const btnT = document.getElementById('btnShowTicketMode');
+      const btnP = document.getElementById('btnShowPhotoMode');
+      const isPhotos = mode === 'photos';
+      if (ticketEl) ticketEl.style.display = isPhotos ? 'none' : 'block';
+      if (slideEl) slideEl.style.display = isPhotos ? 'flex' : 'none';
+      if (titleEl) titleEl.textContent = isPhotos ? '飛行機スライドショー' : 'ご搭乗券';
+      if (btnT) btnT.className = isPhotos ? 'btn btn-outline' : 'btn btn-primary';
+      if (btnP) btnP.className = isPhotos ? 'btn btn-primary' : 'btn btn-outline';
+      if (isPhotos) {
+        renderSlidePhoto();
+        startSlideTimer();
+      } else {
+        stopSlideTimer();
+      }
     }
 
     initAudio();
