@@ -1251,32 +1251,35 @@
       });
     }
 
-    function playGateBeep(durationMs = 180) {
+    function playGateBeep(durationMs = 360, gapMs = 500, count = 2) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        const now = ctx.currentTime;
         const dur = durationMs / 1000;
 
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        gain.connect(ctx.destination);
+        for (let i = 0; i < count; i++) {
+          const start = ctx.currentTime + (i * gapMs) / 1000;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.14, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          gain.connect(ctx.destination);
 
-        [520, 1040].forEach(freq => {
-          const osc = ctx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now);
-          osc.connect(gain);
-          osc.start(now);
-          osc.stop(now + dur + 0.02);
-        });
+          [520, 1040].forEach(freq => {
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            osc.connect(gain);
+            osc.start(start);
+            osc.stop(start + dur + 0.02);
+          });
+        }
 
+        const totalMs = (count - 1) * gapMs + durationMs + 160;
         setTimeout(() => {
           ctx.close().catch(() => {});
-        }, durationMs + 120);
+        }, totalMs);
       } catch (_) {}
     }
 
@@ -1979,7 +1982,7 @@
       document.getElementById('btnSecStart').disabled = true;
       document.getElementById('secGateL').classList.add('open');
       document.getElementById('secGateR').classList.add('open');
-      playGateBeep(180);
+      playGateBeep(360, 500, 2);
       document.getElementById('secStatusText').textContent = '保安検査場を通過しました。搭乗口へ進みます…';
       setTimeout(() => {
         const t = state.ticket;
@@ -1998,7 +2001,7 @@
       document.getElementById('btnBrdGo').disabled = true;
       document.getElementById('brdGateL').classList.add('open');
       document.getElementById('brdGateR').classList.add('open');
-      playGateBeep(180);
+      playGateBeep(360, 500, 2);
       document.getElementById('brdStatusText').textContent = '搭乗完了。機内モニターへ移動します…';
       setTimeout(() => {
         enterCabinMonitor();
@@ -2051,6 +2054,9 @@
       const cur = state.simMs;
       const m = 60000;
 
+      const flightDurationMs = arr - dep;
+      const skipSeatbeltAnnouncements = flightDurationMs <= 60 * m;
+
       const triggers = [
         ['m10', dep - 10 * m, () => playRecordedAnnouncement('ann_m10', '手荷物アナウンス1')],
         ['m5',  dep - 5 * m,  () => playRecordedAnnouncement('ann_m5', '手荷物アナウンス2')],
@@ -2066,8 +2072,10 @@
           v.play().catch(() => {});
         }],
         ['p15', dep + 15 * m, () => playRecordedAnnouncement('ann_p15', '離陸前アナウンス')],
-        ['p25', dep + 25 * m, () => playRecordedAnnouncement('ann_p25', 'シートベルト解除放送')],
-        ['am25',arr - 25 * m, () => playRecordedAnnouncement('ann_arr_m25', 'シートベルト着用放送')],
+        ...(!skipSeatbeltAnnouncements ? [
+          ['p25', dep + 25 * m, () => playRecordedAnnouncement('ann_p25', 'シートベルト解除放送')],
+          ['am25',arr - 25 * m, () => playRecordedAnnouncement('ann_arr_m25', 'シートベルト着用放送')]
+        ] : []),
         ['am5', arr - 5 * m,  () => speakSequence(AUTO_ANNOUNCE_SCRIPTS.landing_ja, AUTO_ANNOUNCE_SCRIPTS.landing_en)],
         ['arr', arr,          () => {
           speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en);
