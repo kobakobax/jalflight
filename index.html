@@ -1232,6 +1232,20 @@
       isAnnouncing: false,
       currentAnnounce: null // { key, label, type: 'audio'|'speech', jaText?, enText? }
     };
+    function unlockAudioElements() {
+      const d = state.audio.deplaning;
+      if (!d) return;
+      const prevVol = d.volume;
+      d.volume = 0;
+      d.play().then(() => {
+        d.pause();
+        d.currentTime = 0;
+        d.volume = prevVol;
+      }).catch(() => {
+        d.volume = prevVol;
+      });
+    }
+
     function initAudio() {
       const files = {
         boarding: 'assets/audio/bgm_boarding.mp3',
