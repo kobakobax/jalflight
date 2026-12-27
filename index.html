@@ -828,9 +828,9 @@
           </div>
           <div class="monitor-red-panel">
             <div>
-              <div id="monSeat" style="font-size:100px;font-weight:900;">--</div>
-              <div style="margin-top:8px;font-size:40px;font-weight:700;">ご搭乗ありがとう</div>
-              <div style="margin-top:8px;font-size:40px;font-weight:700;">ございます</div>
+              <div style="font-size:12px;opacity:0.9;">SEAT</div>
+              <div id="monSeat" style="font-size:36px;font-weight:900;">--</div>
+              <div style="margin-top:8px;font-weight:700;">ご搭乗ありがとうございます</div>
             </div>
             <div>
               <div style="font-size:12px;margin-bottom:6px;font-weight:700;">言語を選択（スクロール）</div>
@@ -1392,6 +1392,10 @@
         clearAnnounceBanners();
         state.currentAnnounce = null;
         state.isAnnouncing = false;
+        if (!state.inSafetyVideo) {
+          const nextBgm = state.simMs >= state.arrMs ? 'deplaning' : 'boarding';
+          setBgmMode(nextBgm);
+        }
       };
 
       if (el) {
@@ -1415,6 +1419,10 @@
         clearAnnounceBanners();
         state.currentAnnounce = null;
         state.isAnnouncing = false;
+        if (!state.inSafetyVideo) {
+          const nextBgm = state.simMs >= state.arrMs ? 'deplaning' : 'boarding';
+          setBgmMode(nextBgm);
+        }
       };
 
       startSpeechSequence(jaText, enText, restore);
@@ -1982,7 +1990,7 @@
       document.getElementById('btnSecStart').disabled = true;
       document.getElementById('secGateL').classList.add('open');
       document.getElementById('secGateR').classList.add('open');
-      playGateBeep(360, 500, 2);
+      playGateBeep(360, 800, 2);
       document.getElementById('secStatusText').textContent = '保安検査場を通過しました。搭乗口へ進みます…';
       setTimeout(() => {
         const t = state.ticket;
@@ -2001,7 +2009,7 @@
       document.getElementById('btnBrdGo').disabled = true;
       document.getElementById('brdGateL').classList.add('open');
       document.getElementById('brdGateR').classList.add('open');
-      playGateBeep(360, 500, 2);
+      playGateBeep(360, 800, 2);
       document.getElementById('brdStatusText').textContent = '搭乗完了。機内モニターへ移動します…';
       setTimeout(() => {
         enterCabinMonitor();
@@ -2014,7 +2022,7 @@
       document.getElementById('monSeat').textContent = t.seat;
       showScreen('screen-monitor');
       startSlideshowLoop();
-      if (state.bgmMode !== 'boarding' && state.simMs < state.depMs) {
+      if (!state.isAnnouncing && state.simMs < state.depMs) {
         setBgmMode('boarding');
       }
       startTimelineLoop();
