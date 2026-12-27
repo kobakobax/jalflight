@@ -391,14 +391,15 @@
 
     /* Flight Info */
     .ifi-hero {
-      background: linear-gradient(135deg, #0b192c, #17375e);
-      color: #fff;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
       border-radius: 14px;
       padding: 24px;
     }
     .progress-track {
       height: 12px;
-      background: rgba(255,255,255,0.2);
+      background: #e2e8f0;
       border-radius: 99px;
       overflow: hidden;
       margin: 14px 0;
@@ -406,14 +407,16 @@
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #38bdf8, #f43f5e);
+      background: linear-gradient(90deg, #0284c7, #c8102e);
       transition: width 0.4s ease;
     }
     .phase-badge {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: rgba(255,255,255,0.14);
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
       padding: 8px 14px;
       border-radius: 99px;
       font-weight: 700;
@@ -517,13 +520,18 @@
       justify-content: space-between;
       border-radius: 12px;
       overflow: auto;
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+      box-shadow: none;
     }
     .map-card {
       margin-top: 14px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.22);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
       border-radius: 12px;
       padding: 12px;
+      color: #0f172a;
     }
     .map-header {
       display: flex;
@@ -533,13 +541,57 @@
       margin-bottom: 8px;
       gap: 8px;
       flex-wrap: wrap;
+      color: #0f172a;
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .telemetry-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .telemetry-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .telemetry-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+    .telemetry-sub {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .map-canvas-wrap {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 8px;
     }
     #flightMapCanvas {
-      width: 100%;
-      height: 220px;
+      width: 1040px;
+      height: 260px;
+      min-width: 1040px;
+      max-width: none;
+      aspect-ratio: 1040 / 260;
+      flex: 0 0 auto;
       display: block;
       border-radius: 8px;
-      background: #0d233a;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
     }
 
     @media (max-width: 760px) {
@@ -584,7 +636,7 @@
           </div>
           <div>
             <label for="passengerName">搭乗者氏名（ローマ字/漢字）</label>
-            <input type="text" id="passengerName" placeholder="例: YAMADA TARO" value="YAMADA TARO" />
+            <input type="text" id="passengerName" placeholder="例: KOBAYASHI YUKI" value="KOBAYASHI YUKI" />
           </div>
           <div>
             <label>自動算出：飛行時間 / 到着時刻</label>
@@ -709,10 +761,10 @@
         </div>
 
         <!-- 飛行状態イラスト (SVG) -->
-        <svg viewBox="0 0 800 150" style="width:100%;max-height:150px;background:rgba(255,255,255,0.06);border-radius:10px;">
-          <line x1="40" y1="125" x2="760" y2="125" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="6 6" />
+        <svg viewBox="0 0 800 150" style="width:100%;max-height:150px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;">
+          <line x1="40" y1="125" x2="760" y2="125" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 6" />
           <g id="planeSvg" transform="translate(80,112)">
-            <path d="M-26,4 L8,0 L28,-10 L34,-8 L18,3 L34,7 L34,11 L12,8 L-10,15 L-16,15 L-8,7 L-26,8 Z" fill="#fff" />
+            <path d="M-26,4 L8,0 L28,-10 L34,-8 L18,3 L34,7 L34,11 L12,8 L-10,15 L-16,15 L-8,7 L-26,8 Z" fill="#0f172a" />
           </g>
         </svg>
 
@@ -721,7 +773,39 @@
             <strong>フライトマップ（推定現在地・大圏航路）</strong>
             <span id="mapCoordsText">LAT -- / LON -- | ALT -- ft</span>
           </div>
-          <canvas id="flightMapCanvas" width="1040" height="260"></canvas>
+          <div class="map-canvas-wrap"><canvas id="flightMapCanvas" width="1040" height="260"></canvas></div>
+          <div class="telemetry-grid" id="flightTelemetryGrid">
+            <div class="telemetry-box">
+              <div class="telemetry-label">出発予定時刻 (STD)</div>
+              <div class="telemetry-val" id="telStd">--:--</div>
+              <div class="telemetry-sub" id="telOriginName">---</div>
+            </div>
+            <div class="telemetry-box">
+              <div class="telemetry-label">到着予定時刻 (STA)</div>
+              <div class="telemetry-val" id="telSta">--:--</div>
+              <div class="telemetry-sub" id="telDestName">---</div>
+            </div>
+            <div class="telemetry-box">
+              <div class="telemetry-label">高度 (ALTITUDE)</div>
+              <div class="telemetry-val" id="telAlt">0 ft</div>
+              <div class="telemetry-sub" id="telClimbRate">地上待機 / 走行</div>
+            </div>
+            <div class="telemetry-box">
+              <div class="telemetry-label">対地速度 (GS)</div>
+              <div class="telemetry-val" id="telGs">0 kt</div>
+              <div class="telemetry-sub" id="telPhaseSub">---</div>
+            </div>
+            <div class="telemetry-box">
+              <div class="telemetry-label">総距離 (DIST)</div>
+              <div class="telemetry-val" id="telDistTotal">-- km</div>
+              <div class="telemetry-sub" id="telDistRem">残り -- km</div>
+            </div>
+            <div class="telemetry-box">
+              <div class="telemetry-label">機材 / 便名</div>
+              <div class="telemetry-val" id="telFlight">JL---</div>
+              <div class="telemetry-sub" id="telAircraft">---</div>
+            </div>
+          </div>
         </div>
 
         <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -1154,11 +1238,18 @@
       const canvas = document.getElementById('flightMapCanvas');
       if (!canvas || !state.ticket) return;
       const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = 1040;
+      const h = 260;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
       ctx.clearRect(0, 0, w, h);
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      // 白背景
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+
+      // 薄いグリッド
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
       ctx.lineWidth = 1;
       for (let x = 0; x <= w; x += 65) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -1185,8 +1276,8 @@
         [[33.9,130.9],[32.7,131.8],[31.2,131.1],[31.6,130.2],[33.2,129.6]],
         [[26.8,128.3],[26.1,127.6],[24.3,124.1],[24.8,125.3]]
       ];
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.16)';
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.fillStyle = '#f1f5f9';
+      ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.5;
       islands.forEach(poly => {
         ctx.beginPath();
@@ -1204,7 +1295,8 @@
       const ctrlX = (x1 + x2) / 2;
       const ctrlY = Math.min(y1, y2) - Math.hypot(x2 - x1, y2 - y1) * 0.14;
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      // 全航路（破線）
+      ctx.strokeStyle = '#64748b';
       ctx.setLineDash([6, 6]);
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -1213,9 +1305,10 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
+      // 飛行済み航路（JALレッド）
       const t = Math.max(0, Math.min(1, pct / 100));
       const steps = Math.max(1, Math.floor(t * 60));
-      ctx.strokeStyle = '#f43f5e';
+      ctx.strokeStyle = '#c8102e';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
@@ -1226,8 +1319,13 @@
       }
       ctx.stroke();
 
+      // 現在位置と接線角度
       const px = (1-t)*(1-t)*x1 + 2*(1-t)*t*ctrlX + t*t*x2;
       const py = (1-t)*(1-t)*y1 + 2*(1-t)*t*ctrlY + t*t*y2;
+      const dx = 2*(1-t)*(ctrlX - x1) + 2*t*(x2 - ctrlX);
+      const dy = 2*(1-t)*(ctrlY - y1) + 2*t*(y2 - ctrlY);
+      const angle = Math.atan2(dy, dx);
+
       const curLat = lerp(lat1, lat2, t).toFixed(2);
       const curLon = lerp(lon1, lon2, t).toFixed(2);
 
@@ -1242,19 +1340,43 @@
         coordsEl.textContent = `LAT ${curLat}°N / LON ${curLon}°E | ALT ${altFt.toLocaleString()} ft (${Math.round(t*100)}%)`;
       }
 
+      // 空港マーカー
       [[x1, y1, oCode], [x2, y2, dCode]].forEach(([ax, ay, code]) => {
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#0284c7';
         ctx.beginPath(); ctx.arc(ax, ay, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = '#0f172a';
         ctx.font = 'bold 12px sans-serif';
         ctx.fillText(code, ax + 8, ay + 4);
       });
 
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
+      // 自機マーカー（飛行機アイコン）
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#c8102e';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.lineTo(3, -3);
+      ctx.lineTo(-5, -13);
+      ctx.lineTo(-9, -13);
+      ctx.lineTo(-4, -3);
+      ctx.lineTo(-14, -3);
+      ctx.lineTo(-18, -8);
+      ctx.lineTo(-21, -8);
+      ctx.lineTo(-18, 0);
+      ctx.lineTo(-21, 8);
+      ctx.lineTo(-18, 8);
+      ctx.lineTo(-14, 3);
+      ctx.lineTo(-4, 3);
+      ctx.lineTo(-9, 13);
+      ctx.lineTo(-5, 13);
+      ctx.lineTo(3, 3);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
+      ctx.restore();
     }
 
     function initSelectors() {
@@ -1633,6 +1755,54 @@
       }
       document.getElementById('planeSvg').setAttribute('transform', `translate(${planeX},${planeY}) rotate(${planeRot})`);
       drawFlightMap(pct, cur, dep, arr);
+
+      if (state.ticket) {
+        const t = state.ticket;
+        const fmtHM = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        const c1 = AIRPORT_COORDS[t.origin] || [35.55, 139.78];
+        const c2 = AIRPORT_COORDS[t.dest] || [42.77, 141.69];
+        const totalKm = Math.round(haversineKm(c1, c2));
+        const flownKm = Math.round(totalKm * (pct / 100));
+        const remKm = Math.max(0, totalKm - flownKm);
+
+        let altFt = 0;
+        let gsKt = 0;
+        let altSub = '地上待機 / 走行';
+        if (cur >= dep && cur <= arr) {
+          const ratio = pct / 100;
+          if (ratio < 0.2) {
+            altFt = Math.round((ratio / 0.2) * 36000);
+            gsKt = Math.round(180 + (ratio / 0.2) * 280);
+            altSub = '上昇中';
+          } else if (ratio > 0.8) {
+            altFt = Math.round(((1 - ratio) / 0.2) * 36000);
+            gsKt = Math.round(220 + ((1 - ratio) / 0.2) * 240);
+            altSub = '降下中';
+          } else {
+            altFt = 36000;
+            gsKt = 465;
+            altSub = '巡航高度';
+          }
+        } else if (cur > arr) {
+          altFt = 0;
+          gsKt = 0;
+          altSub = '到着済';
+        }
+
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('telStd', fmtHM(t.depDate));
+        setTxt('telSta', fmtHM(t.arrDate));
+        setTxt('telOriginName', `${AIRPORTS[t.origin]?.name || t.origin} (${t.origin})`);
+        setTxt('telDestName', `${AIRPORTS[t.dest]?.name || t.dest} (${t.dest})`);
+        setTxt('telAlt', `${altFt.toLocaleString()} ft`);
+        setTxt('telClimbRate', altSub);
+        setTxt('telGs', `${gsKt} kt`);
+        setTxt('telPhaseSub', `進捗 ${Math.round(pct)}% / 飛行 ${flownKm.toLocaleString()} km`);
+        setTxt('telDistTotal', `${totalKm.toLocaleString()} km`);
+        setTxt('telDistRem', `残り ${remKm.toLocaleString()} km`);
+        setTxt('telFlight', `${t.flight} / ${t.seat}`);
+        setTxt('telAircraft', t.aircraft);
+      }
     }
 
     function toggleCheat() {
