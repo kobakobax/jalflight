@@ -473,6 +473,75 @@
     }
     .cheat-panel button.active-speed { background: var(--jal-red); border-color: var(--jal-red); }
 
+
+    /* Fullscreen in-flight mode (hides header & padding, white frame) */
+    body.inflight-mode header.app-header { display: none; }
+    body.inflight-mode main {
+      max-width: 100vw;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    body.inflight-mode .screen.active {
+      width: 100%;
+      height: 100%;
+    }
+    body.inflight-mode #screen-monitor .monitor-frame {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      border: 14px solid #ffffff;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+    body.inflight-mode #screen-monitor .monitor-split {
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+    }
+    body.inflight-mode #screen-ifi {
+      background: #ffffff;
+      padding: 14px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+    body.inflight-mode #screen-ifi .ifi-hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 12px;
+      overflow: auto;
+    }
+    .map-card {
+      margin-top: 14px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #flightMapCanvas {
+      width: 100%;
+      height: 220px;
+      display: block;
+      border-radius: 8px;
+      background: #0d233a;
+    }
+
     @media (max-width: 760px) {
       .bp-card, .monitor-split { grid-template-columns: 1fr; }
       .bp-main { border-right: none; border-bottom: 2px dashed #94a3b8; }
@@ -647,6 +716,14 @@
           </g>
         </svg>
 
+        <div class="map-card">
+          <div class="map-header">
+            <strong>フライトマップ（推定現在地・大圏航路）</strong>
+            <span id="mapCoordsText">LAT -- / LON -- | ALT -- ft</span>
+          </div>
+          <canvas id="flightMapCanvas" width="1040" height="260"></canvas>
+        </div>
+
         <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <span id="ifiStatusDesc" style="font-size:14px;">--</span>
           <button class="btn btn-outline" onclick="backToMonitor()">言語選択モニターへ戻る</button>
@@ -713,7 +790,34 @@
       MYJ: { name: '松山', en: 'Matsuyama' },
       AOJ: { name: '青森', en: 'Aomori' },
       HKD: { name: '函館', en: 'Hakodate' },
-      KUH: { name: '釧路', en: 'Kushiro' }
+      KUH: { name: '釧路', en: 'Kushiro' },
+      // 北海道
+      WKJ: { name: '稚内', en: 'Wakkanai' }, MBE: { name: '紋別', en: 'Monbetsu' }, MMB: { name: '女満別', en: 'Memanbetsu' },
+      SHB: { name: '中標津', en: 'Nakashibetsu' }, AKJ: { name: '旭川', en: 'Asahikawa' }, OKD: { name: '札幌丘珠', en: 'Sapporo Okadama' },
+      OBO: { name: 'とかち帯広', en: 'Tokachi-Obihiro' },
+      // 東北
+      MSJ: { name: '三沢', en: 'Misawa' }, ONJ: { name: '大館能代', en: 'Odate-Noshiro' }, AXT: { name: '秋田', en: 'Akita' },
+      HNA: { name: '花巻', en: 'Hanamaki' }, SDJ: { name: '仙台', en: 'Sendai' }, GAJ: { name: '山形', en: 'Yamagata' },
+      SYO: { name: '庄内', en: 'Shonai' }, FKS: { name: '福島', en: 'Fukushima' },
+      // 関東・中部・北陸
+      IBR: { name: '茨城', en: 'Ibaraki' }, NRT: { name: '成田', en: 'Narita' }, NGO: { name: '中部（セントレア）', en: 'Chubu Centrair' },
+      NKM: { name: '県営名古屋', en: 'Nagoya' }, FSZ: { name: '静岡', en: 'Mt. Fuji Shizuoka' }, MMJ: { name: '松本', en: 'Shinshu Matsumoto' },
+      KIJ: { name: '新潟', en: 'Niigata' }, TOY: { name: '富山', en: 'Toyama' }, KMQ: { name: '小松', en: 'Komatsu' },
+      NTQ: { name: '能登', en: 'Noto' },
+      // 近畿・中国・四国
+      UKB: { name: '神戸', en: 'Kobe' }, SHM: { name: '南紀白浜', en: 'Nanki-Shirahama' }, TJH: { name: '但馬', en: 'Tajima' },
+      TTJ: { name: '鳥取', en: 'Tottori' }, YGJ: { name: '米子', en: 'Miho-Yonago' }, IZO: { name: '出雲', en: 'Izumo' },
+      IWJ: { name: '石見', en: 'Iwami' }, OKJ: { name: '岡山', en: 'Okayama' }, UBJ: { name: '山口宇部', en: 'Yamaguchi-Ube' },
+      IWK: { name: '岩国', en: 'Iwakuni' }, TKS: { name: '徳島', en: 'Tokushima' }, TAK: { name: '高松', en: 'Takamatsu' },
+      KCZ: { name: '高知', en: 'Kochi' },
+      // 九州・沖縄・離島
+      KKJ: { name: '北九州', en: 'Kitakyushu' }, HSG: { name: '佐賀', en: 'Saga' }, NGS: { name: '長崎', en: 'Nagasaki' },
+      OIT: { name: '大分', en: 'Oita' }, KMI: { name: '宮崎', en: 'Miyazaki' }, UEO: { name: '久米島', en: 'Kumejima' },
+      MMD: { name: '南大東', en: 'Minamidaito' }, KTD: { name: '北大東', en: 'Kitadaito' }, RNJ: { name: '与那国', en: 'Yonaguni' },
+      TRA: { name: '多良間', en: 'Tarama' }, TNE: { name: '種子島', en: 'Tanegashima' }, KUM: { name: '屋久島', en: 'Yakushima' },
+      ASJ: { name: '奄美大島', en: 'Amami' }, KKX: { name: '喜界', en: 'Kikai' }, TKN: { name: '徳之島', en: 'Tokunoshima' },
+      OKE: { name: '沖永良部', en: 'Okinoerabu' }, FUJ: { name: '五島福江', en: 'Goto-Fukue' }, IKI: { name: '壱岐', en: 'Iki' },
+      TSJ: { name: '対馬', en: 'Tsushima' }
     };
 
     const DOMESTIC_ROUTES = [
@@ -996,10 +1100,167 @@
       window.speechSynthesis.speak(uEn);
     }
 
+
+    const AIRPORT_COORDS = {
+      HND: [35.5494, 139.7798], ITM: [34.7855, 135.4381], KIX: [34.4320, 135.2304],
+      CTS: [42.7752, 141.6924], FUK: [33.5859, 130.4511], OKA: [26.1958, 127.6459],
+      MMY: [24.7828, 125.2950], ISG: [24.3963, 124.2450], KOJ: [31.8034, 130.7194],
+      KMJ: [32.8373, 130.8550], HIJ: [34.4361, 132.9194], MYJ: [33.8272, 132.6997],
+      AOJ: [40.7347, 140.6889], HKD: [41.7700, 140.8222], KUH: [43.0411, 144.1931],
+      WKJ: [45.4042, 141.8008], MBE: [44.3056, 143.3544], MMB: [43.8806, 144.1644],
+      SHB: [43.5775, 144.9600], AKJ: [43.6708, 142.4475], OKD: [43.1175, 141.3814],
+      OBO: [42.7333, 143.2169], MSJ: [40.8661, 141.3683], ONJ: [40.2919, 140.5514],
+      AXT: [39.6156, 140.2186], HNA: [39.4286, 141.1353], SDJ: [38.1397, 140.9197],
+      GAJ: [38.4119, 140.3714], SYO: [38.8122, 139.7872], FKS: [37.2275, 140.4308],
+      IBR: [36.1811, 140.4150], NRT: [35.7647, 140.3864], NGO: [34.8583, 136.8056],
+      NKM: [35.2550, 136.9233], FSZ: [34.7961, 138.1894], MMJ: [36.1667, 137.9236],
+      KIJ: [37.9558, 139.1194], TOY: [36.6483, 137.1875], KMQ: [36.3944, 136.4067],
+      NTQ: [37.2936, 136.9622], UKB: [34.6328, 135.2239], SHM: [33.6622, 135.3644],
+      TJH: [35.5128, 134.7867], TTJ: [35.5300, 134.1667], YGJ: [35.4925, 133.2364],
+      IZO: [35.4136, 132.8900], IWJ: [34.7008, 131.7903], OKJ: [34.7569, 133.8553],
+      UBJ: [33.9300, 131.2786], IWK: [34.1503, 132.2358], TKS: [34.1328, 134.6067],
+      TAK: [34.2142, 134.0156], KCZ: [33.5461, 133.6694], KKJ: [33.8361, 131.0347],
+      HSG: [33.1497, 130.3025], NGS: [32.9169, 129.9136], OIT: [33.4794, 131.7372],
+      KMI: [31.8772, 131.4486], UEO: [26.3636, 126.7139], MMD: [25.8436, 131.2633],
+      KTD: [25.9444, 131.3264], RNJ: [24.4675, 122.9797], TRA: [24.6539, 124.6758],
+      TNE: [30.6050, 130.9911], KUM: [30.3856, 130.6589], ASJ: [28.4306, 129.7125],
+      KKX: [28.3214, 129.9283], TKN: [27.8364, 128.8814], OKE: [27.4253, 128.7008],
+      FUJ: [32.6664, 128.8328], IKI: [33.7489, 129.7858], TSJ: [34.2850, 129.3317]
+    };
+
+    function haversineKm(c1, c2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(c2[0] - c1[0]);
+      const dLon = toRad(c2[1] - c1[1]);
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) * Math.sin(dLon/2)**2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function resolveRoute(origin, dest) {
+      const exact = DOMESTIC_ROUTES.find(r => r[0] === origin && r[1] === dest);
+      if (exact) return { origin, dest, mins: exact[2], flight: exact[3] };
+      const c1 = AIRPORT_COORDS[origin] || [35.55, 139.78];
+      const c2 = AIRPORT_COORDS[dest] || [34.78, 135.43];
+      const dist = haversineKm(c1, c2);
+      const mins = Math.max(35, Math.round(dist / 10.5 + 22));
+      const num = 100 + ((origin.charCodeAt(0) * 13 + dest.charCodeAt(0) * 7) % 890);
+      return { origin, dest, mins, flight: `JL${num}` };
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function drawFlightMap(pct, cur, dep, arr) {
+      const canvas = document.getElementById('flightMapCanvas');
+      if (!canvas || !state.ticket) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 65) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 52) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const oCode = state.ticket.origin;
+      const dCode = state.ticket.dest;
+      const [lat1, lon1] = AIRPORT_COORDS[oCode] || [35.55, 139.78];
+      const [lat2, lon2] = AIRPORT_COORDS[dCode] || [42.77, 141.69];
+
+      const minLon = 122, maxLon = 148, minLat = 23, maxLat = 46;
+      const toXY = (lat, lon) => [
+        ((lon - minLon) / (maxLon - minLon)) * (w - 80) + 40,
+        h - (((lat - minLat) / (maxLat - minLat)) * (h - 40) + 20)
+      ];
+
+      const islands = [
+        [[45.5,141.8],[44.2,145.3],[42.9,144.8],[42.0,143.1],[42.3,140.2],[43.8,140.0]],
+        [[41.5,140.9],[39.8,142.0],[37.0,141.0],[35.5,140.8],[35.0,139.8],[35.6,139.7],[34.7,137.5],[34.6,136.8],[35.5,135.2],[37.5,136.7],[39.5,139.8],[40.9,140.3]],
+        [[34.3,134.5],[33.3,132.4],[33.8,132.7],[34.4,134.8]],
+        [[33.9,130.9],[32.7,131.8],[31.2,131.1],[31.6,130.2],[33.2,129.6]],
+        [[26.8,128.3],[26.1,127.6],[24.3,124.1],[24.8,125.3]]
+      ];
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.16)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1.5;
+      islands.forEach(poly => {
+        ctx.beginPath();
+        poly.forEach(([la, lo], i) => {
+          const [px, py] = toXY(la, lo);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      const [x1, y1] = toXY(lat1, lon1);
+      const [x2, y2] = toXY(lat2, lon2);
+      const ctrlX = (x1 + x2) / 2;
+      const ctrlY = Math.min(y1, y2) - Math.hypot(x2 - x1, y2 - y1) * 0.14;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const t = Math.max(0, Math.min(1, pct / 100));
+      const steps = Math.max(1, Math.floor(t * 60));
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const st = (i / 60) * t;
+        const bx = (1-st)*(1-st)*x1 + 2*(1-st)*st*ctrlX + st*st*x2;
+        const by = (1-st)*(1-st)*y1 + 2*(1-st)*st*ctrlY + st*st*y2;
+        if (i === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+      }
+      ctx.stroke();
+
+      const px = (1-t)*(1-t)*x1 + 2*(1-t)*t*ctrlX + t*t*x2;
+      const py = (1-t)*(1-t)*y1 + 2*(1-t)*t*ctrlY + t*t*y2;
+      const curLat = lerp(lat1, lat2, t).toFixed(2);
+      const curLon = lerp(lon1, lon2, t).toFixed(2);
+
+      let altFt = 0;
+      if (cur >= dep && cur <= arr) {
+        if (t < 0.2) altFt = Math.round((t / 0.2) * 36000);
+        else if (t > 0.8) altFt = Math.round(((1 - t) / 0.2) * 36000);
+        else altFt = 36000;
+      }
+      const coordsEl = document.getElementById('mapCoordsText');
+      if (coordsEl) {
+        coordsEl.textContent = `LAT ${curLat}°N / LON ${curLon}°E | ALT ${altFt.toLocaleString()} ft (${Math.round(t*100)}%)`;
+      }
+
+      [[x1, y1, oCode], [x2, y2, dCode]].forEach(([ax, ay, code]) => {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(ax, ay, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText(code, ax + 8, ay + 4);
+      });
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
     function initSelectors() {
-      const origins = [...new Set(DOMESTIC_ROUTES.map(r => r[0]))];
+      const allCodes = Object.keys(AIRPORTS);
       const oSel = document.getElementById('originSelect');
-      oSel.innerHTML = origins.map(code => `<option value="${code}">${AIRPORTS[code].name} (${code})</option>`).join('');
+      oSel.innerHTML = allCodes.map(code => `<option value="${code}">${AIRPORTS[code].name} (${code})</option>`).join('');
 
       const aSel = document.getElementById('aircraftSelect');
       aSel.innerHTML = Object.keys(AIRCRAFT_SEATMAPS).map(name => `<option value="${name}">${name}</option>`).join('');
@@ -1017,18 +1278,18 @@
 
     function onRouteChange() {
       const origin = document.getElementById('originSelect').value;
-      const dests = DOMESTIC_ROUTES.filter(r => r[0] === origin).map(r => r[1]);
+      const dests = Object.keys(AIRPORTS).filter(code => code !== origin);
       const dSel = document.getElementById('destSelect');
       const prev = dSel.value;
       dSel.innerHTML = dests.map(code => `<option value="${code}">${AIRPORTS[code].name} (${code})</option>`).join('');
       if (dests.includes(prev)) dSel.value = prev;
 
-      const route = DOMESTIC_ROUTES.find(r => r[0] === origin && r[1] === dSel.value) || DOMESTIC_ROUTES[0];
+      const route = resolveRoute(origin, dSel.value);
       const depVal = document.getElementById('depTimeInput').value;
       const depDate = depVal ? new Date(depVal) : new Date(Date.now() + 25 * 60000);
-      const arrDate = new Date(depDate.getTime() + route[2] * 60000);
+      const arrDate = new Date(depDate.getTime() + route.mins * 60000);
       const fmt = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-      document.getElementById('routeSummary').textContent = `便名 ${route[3]} / 約${route[2]}分 / 到着 ${fmt(arrDate)}`;
+      document.getElementById('routeSummary').textContent = `便名 ${route.flight} / 約${route.mins}分 / 到着 ${fmt(arrDate)}`;
     }
 
     function renderSeatmap() {
@@ -1116,9 +1377,9 @@
     function issueBoardingPass() {
       const origin = document.getElementById('originSelect').value;
       const dest = document.getElementById('destSelect').value;
-      const route = DOMESTIC_ROUTES.find(r => r[0] === origin && r[1] === dest) || DOMESTIC_ROUTES[0];
+      const route = resolveRoute(origin, dest);
       const depDate = new Date(document.getElementById('depTimeInput').value || Date.now() + 25 * 60000);
-      const arrDate = new Date(depDate.getTime() + route[2] * 60000);
+      const arrDate = new Date(depDate.getTime() + route.mins * 60000);
       const name = (document.getElementById('passengerName').value || 'GUEST').trim().toUpperCase();
 
       state.depMs = depDate.getTime();
@@ -1127,7 +1388,7 @@
       state.triggered.clear();
 
       state.ticket = {
-        flight: route[3],
+        flight: route.flight,
         origin,
         dest,
         depDate,
@@ -1178,7 +1439,9 @@
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(id).classList.add('active');
-      document.getElementById('btnMenuTicket').style.display = (id === 'screen-monitor' || id === 'screen-ifi') ? 'inline-block' : 'none';
+      const isInflight = (id === 'screen-monitor' || id === 'screen-ifi');
+      document.body.classList.toggle('inflight-mode', isInflight);
+      document.getElementById('btnMenuTicket').style.display = isInflight ? 'inline-block' : 'none';
     }
 
     function goSecurityGate() {
@@ -1369,6 +1632,7 @@
         document.getElementById('ifiRouteText').textContent = `${state.ticket.origin} → ${state.ticket.dest}`;
       }
       document.getElementById('planeSvg').setAttribute('transform', `translate(${planeX},${planeY}) rotate(${planeRot})`);
+      drawFlightMap(pct, cur, dep, arr);
     }
 
     function toggleCheat() {
@@ -1392,6 +1656,7 @@
       if (state.timerId) clearInterval(state.timerId);
       setBgmMode('none');
       window.speechSynthesis?.cancel();
+      document.body.classList.remove('inflight-mode');
       showScreen('screen-setup');
     }
 
