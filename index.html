@@ -1251,7 +1251,7 @@
       });
     }
 
-    function playGateBeep(durationMs = 360, gapMs = 500, count = 2) {
+    function playGateBeep(durationMs = 360, gapMs = 800, count = 2) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
