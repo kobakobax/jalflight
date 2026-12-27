@@ -466,8 +466,24 @@
       font-weight: 700;
       margin-bottom: 12px;
       display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .announce-banner.active { display: block; }
+    .announce-banner.active { display: flex; }
+    .announce-force-btn {
+      background: var(--jal-red);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .announce-force-btn:hover { background: var(--jal-red-dark); }
 
     /* Hidden Cheat / Speed Menu */
     .secret-trigger {
@@ -1213,7 +1229,10 @@
       triggered: new Set(),
       audio: {},
       inSafetyVideo: false,
-      isAnnouncing: false
+      isAnnouncing: false,
+      audioUnlocked: false,
+      audioCtx: null,
+      currentAnnounce: null // { key, label, type: 'audio'|'speech', jaText?, enText? }
     };
     function initAudio() {
       const files = {
@@ -1236,15 +1255,44 @@
       });
     }
 
+    function unlockIosAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!state.audioCtx) state.audioCtx = new AudioCtx();
+          if (state.audioCtx.state === 'suspended') state.audioCtx.resume().catch(() => {});
+          const buf = state.audioCtx.createBuffer(1, 1, 22050);
+          const srcNode = state.audioCtx.createBufferSource();
+          srcNode.buffer = buf;
+          srcNode.connect(state.audioCtx.destination);
+          srcNode.start(0);
+        }
+        Object.values(state.audio).forEach(el => {
+          if (!el || typeof el.load !== 'function') return;
+          el.playsInline = true;
+          el.load();
+        });
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.getVoices();
+        }
+        state.audioUnlocked = true;
+      } catch (_) {}
+    }
+
     function playFallbackBeep(freq = 880) {
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = state.audioCtx || new AudioCtx();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.value = freq;
-        osc.connect(ctx.destination);
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
         osc.start();
-        setTimeout(() => { osc.stop(); ctx.close(); }, 320);
+        setTimeout(() => { osc.stop(); }, 320);
       } catch (_) {}
     }
 
@@ -1286,16 +1334,91 @@
       }
     }
 
-    function playRecordedAnnouncement(key, label) {
+    function renderAnnounceBanners(label, blockedHint = false) {
+      const banners = [document.getElementById('monAnnounceBanner'), document.getElementById('ifiAnnounceBanner')];
+      const statusText = blockedHint
+        ? `アナウンス待機中（iOS制限の可能性）：${label}`
+        : `アナウンス再生中：${label}`;
+      banners.forEach(b => {
+        if (!b) return;
+        b.innerHTML = `<span>${statusText}</span><button type="button" class="announce-force-btn" onclick="forceReplayAnnouncement()">強制再生</button>`;
+        b.classList.add('active');
+      });
+    }
+
+    function clearAnnounceBanners() {
+      const banners = [document.getElementById('monAnnounceBanner'), document.getElementById('ifiAnnounceBanner')];
+      banners.forEach(b => {
+        if (!b) return;
+        b.classList.remove('active');
+        b.innerHTML = '';
+      });
+    }
+
+    function startSpeechSequence(jaText, enText, onDone) {
+      if (!('speechSynthesis' in window)) {
+        if (onDone) setTimeout(onDone, 3500);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const uJa = new SpeechSynthesisUtterance(jaText);
+      uJa.lang = 'ja-JP';
+      const uEn = new SpeechSynthesisUtterance(enText);
+      uEn.lang = 'en-US';
+      let doneCalled = false;
+      const finish = () => {
+        if (doneCalled) return;
+        doneCalled = true;
+        if (onDone) onDone();
+      };
+      uEn.onend = finish;
+      uEn.onerror = finish;
+      window.speechSynthesis.speak(uJa);
+      window.speechSynthesis.speak(uEn);
+      setTimeout(finish, 25000);
+    }
+
+    function forceReplayAnnouncement() {
+      unlockIosAudio();
+      const curAnn = state.currentAnnounce;
+      if (!curAnn) return;
       state.isAnnouncing = true;
       setBgmMode('none');
+      renderAnnounceBanners(curAnn.label, false);
 
-      const banners = [document.getElementById('monAnnounceBanner'), document.getElementById('ifiAnnounceBanner')];
-      banners.forEach(b => { b.textContent = `アナウンス再生中：${label}`; b.classList.add('active'); });
+      const restore = () => {
+        clearAnnounceBanners();
+        state.currentAnnounce = null;
+        state.isAnnouncing = false;
+        syncBgmToTimeline();
+      };
+
+      if (curAnn.type === 'speech') {
+        startSpeechSequence(curAnn.jaText, curAnn.enText, restore);
+        return;
+      }
+
+      const el = state.audio[curAnn.key];
+      if (el) {
+        el.pause();
+        el.currentTime = 0;
+        el.onended = restore;
+        el.play().catch(() => {});
+      } else {
+        setTimeout(restore, 3500);
+      }
+    }
+
+    function playRecordedAnnouncement(key, label) {
+      state.isAnnouncing = true;
+      state.currentAnnounce = { key, label, type: 'audio' };
+      setBgmMode('none');
+      renderAnnounceBanners(label, false);
 
       const el = state.audio[key];
       const restore = () => {
-        banners.forEach(b => b.classList.remove('active'));
+        clearAnnounceBanners();
+        state.currentAnnounce = null;
         state.isAnnouncing = false;
         syncBgmToTimeline();
       };
@@ -1303,20 +1426,28 @@
       if (el) {
         el.currentTime = 0;
         el.onended = restore;
-        el.play().catch(() => setTimeout(restore, 3500));
+        el.play().catch(() => {
+          renderAnnounceBanners(label, true);
+        });
       } else {
         setTimeout(restore, 3500);
       }
     }
-    function speakSequence(jaText, enText) {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const uJa = new SpeechSynthesisUtterance(jaText);
-      uJa.lang = 'ja-JP';
-      const uEn = new SpeechSynthesisUtterance(enText);
-      uEn.lang = 'en-US';
-      window.speechSynthesis.speak(uJa);
-      window.speechSynthesis.speak(uEn);
+
+    function speakSequence(jaText, enText, label = '機内アナウンス') {
+      state.isAnnouncing = true;
+      state.currentAnnounce = { label, type: 'speech', jaText, enText };
+      setBgmMode('none');
+      renderAnnounceBanners(label, false);
+
+      const restore = () => {
+        clearAnnounceBanners();
+        state.currentAnnounce = null;
+        state.isAnnouncing = false;
+        syncBgmToTimeline();
+      };
+
+      startSpeechSequence(jaText, enText, restore);
     }
 
 
@@ -1346,6 +1477,49 @@
       KKX: [28.3214, 129.9283], TKN: [27.8364, 128.8814], OKE: [27.4253, 128.7008],
       FUJ: [32.6664, 128.8328], IKI: [33.7489, 129.7858], TSJ: [34.2850, 129.3317]
     };
+    const FLIGHT_PROFILE = {
+      cruiseAltFt: 36000,
+      cruiseGsKt: 465,
+      climbRateFpm: 2500,   // 上昇率（ft/分）
+      descentRateFpm: 2500  // 降下率（ft/分）
+    };
+
+    function computeAltitudeAndSpeed(cur, dep, arr) {
+      const m = 60000;
+      const taxiStartEnd = dep + 17 * m;
+      const taxiEndStart = arr - 5 * m;
+
+      if (cur < taxiStartEnd || cur >= taxiEndStart) {
+        return { altFt: 0, gsKt: 0, status: 'ground' };
+      }
+
+      const { cruiseAltFt, cruiseGsKt, climbRateFpm, descentRateFpm } = FLIGHT_PROFILE;
+      const elapsedMin = Math.max(0, (cur - taxiStartEnd) / m);
+      const remainMin = Math.max(0, (taxiEndStart - cur) / m);
+
+      const altClimb = elapsedMin * climbRateFpm;
+      const altDescent = remainMin * descentRateFpm;
+      const altFt = Math.round(Math.min(cruiseAltFt, altClimb, altDescent));
+
+      if (altClimb < cruiseAltFt && altClimb <= altDescent) {
+        const ratio = Math.max(0, Math.min(1, altFt / cruiseAltFt));
+        return {
+          altFt,
+          gsKt: Math.round(180 + ratio * (cruiseGsKt - 180)),
+          status: 'climb'
+        };
+      }
+      if (altDescent < cruiseAltFt && altDescent < altClimb) {
+        const ratio = Math.max(0, Math.min(1, altFt / cruiseAltFt));
+        return {
+          altFt,
+          gsKt: Math.round(220 + ratio * (cruiseGsKt - 220)),
+          status: 'descent'
+        };
+      }
+      return { altFt: cruiseAltFt, gsKt: cruiseGsKt, status: 'cruise' };
+    }
+
     function computeFlightProgress(cur, dep, arr) {
       const m = 60000;
       const taxiStartEnd = dep + 17 * m;
@@ -1584,12 +1758,7 @@
       const curLat = lerp(lat1, lat2, t).toFixed(2);
       const curLon = lerp(lon1, lon2, t).toFixed(2);
 
-      let altFt = 0;
-      if (!prog.isGroundTaxi) {
-        if (t < 0.2) altFt = Math.round((t / 0.2) * 36000);
-        else if (t > 0.8) altFt = Math.round(((1 - t) / 0.2) * 36000);
-        else altFt = 36000;
-      }
+      const { altFt } = computeAltitudeAndSpeed(cur, dep, arr);
       const coordsEl = document.getElementById('mapCoordsText');
       if (coordsEl) {
         coordsEl.textContent = `LAT ${curLat}°N / LON ${curLon}°E | ALT ${altFt.toLocaleString()} ft (${Math.round(t*100)}%)`;
@@ -1840,6 +2009,7 @@
     }
 
     function passSecurityGate() {
+      unlockIosAudio();
       document.getElementById('btnSecStart').disabled = true;
       document.getElementById('secGateL').classList.add('open');
       document.getElementById('secGateR').classList.add('open');
@@ -1859,6 +2029,7 @@
     }
 
     function passBoardingGate() {
+      unlockIosAudio();
       document.getElementById('btnBrdGo').disabled = true;
       document.getElementById('brdGateL').classList.add('open');
       document.getElementById('brdGateR').classList.add('open');
@@ -1880,6 +2051,7 @@
     }
 
     function selectLanguage(idx) {
+      unlockIosAudio();
       state.lang = LANGUAGES[idx];
       showScreen('screen-ifi');
       updateTimelineUI();
@@ -2032,28 +2204,12 @@
         const flownKm = Math.round(totalKm * (pct / 100));
         const remKm = Math.max(0, totalKm - flownKm);
 
-        let altFt = 0;
-        let gsKt = 0;
-        let altSub = cur >= prog.taxiEndStart
-          ? (cur >= arr ? '到着済（地上走行）' : '地上走行（到着地）')
-          : '地上走行（出発地）';
-
-        if (!prog.isGroundTaxi) {
-          const ratio = pct / 100;
-          if (ratio < 0.2) {
-            altFt = Math.round((ratio / 0.2) * 36000);
-            gsKt = Math.round(180 + (ratio / 0.2) * 280);
-            altSub = '上昇中';
-          } else if (ratio > 0.8) {
-            altFt = Math.round(((1 - ratio) / 0.2) * 36000);
-            gsKt = Math.round(220 + ((1 - ratio) / 0.2) * 240);
-            altSub = '降下中';
-          } else {
-            altFt = 36000;
-            gsKt = 465;
-            altSub = '巡航高度';
-          }
-        }
+        const tel = computeAltitudeAndSpeed(cur, dep, arr);
+        const altFt = tel.altFt;
+        const gsKt = tel.gsKt;
+        const altSub = tel.status === 'ground'
+          ? (cur >= prog.taxiEndStart ? (cur >= arr ? '到着済（地上走行）' : '地上走行（到着地）') : '地上走行（出発地）')
+          : (tel.status === 'climb' ? '上昇中' : (tel.status === 'descent' ? '降下中' : '巡航高度'));
 
         const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
         setTxt('telStd', fmtHM(t.depDate));
@@ -2130,6 +2286,9 @@
       }, 10000);
     }
 
+    document.addEventListener('pointerdown', () => {
+      if (!state.audioUnlocked) unlockIosAudio();
+    }, { passive: true });
     initAudio();
     initSelectors();
     startSlideshowLoop();
