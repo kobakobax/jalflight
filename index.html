@@ -1236,8 +1236,6 @@
       const files = {
         boarding: 'assets/audio/bgm_boarding.mp3',
         deplaning: 'assets/audio/bgm_deplaning.mp3',
-        secChime: 'assets/audio/chime_security.mp3',
-        gateChime: 'assets/audio/chime_gate.mp3',
         ann_m10: 'assets/audio/ann_baggage_1.mp3',
         ann_m5: 'assets/audio/ann_baggage_2.mp3',
         ann_0: 'assets/audio/ann_door_close.mp3',
@@ -1251,6 +1249,35 @@
         if (k === 'boarding' || k === 'deplaning') el.loop = true;
         state.audio[k] = el;
       });
+    }
+
+    function playGateBeep(durationMs = 180) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const dur = durationMs / 1000;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        gain.connect(ctx.destination);
+
+        [520, 1040].forEach(freq => {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.connect(gain);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        });
+
+        setTimeout(() => {
+          ctx.close().catch(() => {});
+        }, durationMs + 120);
+      } catch (_) {}
     }
 
     function playAudioKey(key) {
@@ -1952,7 +1979,7 @@
       document.getElementById('btnSecStart').disabled = true;
       document.getElementById('secGateL').classList.add('open');
       document.getElementById('secGateR').classList.add('open');
-      playAudioKey('secChime', 1040);
+      playGateBeep(180);
       document.getElementById('secStatusText').textContent = '保安検査場を通過しました。搭乗口へ進みます…';
       setTimeout(() => {
         const t = state.ticket;
@@ -1971,7 +1998,7 @@
       document.getElementById('btnBrdGo').disabled = true;
       document.getElementById('brdGateL').classList.add('open');
       document.getElementById('brdGateR').classList.add('open');
-      playAudioKey('gateChime', 1040);
+      playGateBeep(180);
       document.getElementById('brdStatusText').textContent = '搭乗完了。機内モニターへ移動します…';
       setTimeout(() => {
         enterCabinMonitor();
