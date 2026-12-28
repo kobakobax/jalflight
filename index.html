@@ -908,73 +908,15 @@
 
         <!-- 飛行状態イラスト (SVG) -->
         <svg viewBox="0 0 800 150" width="800" height="150" style="display:block;flex:0 0 150px;width:100%;height:150px;max-height:150px;background:linear-gradient(180deg,#e0f2fe 0%,#f8fafc 78%,#e2e8f0 100%);border:1px solid #cbd5e1;border-radius:10px;">
-          <defs>
-            <linearGradient id="fuselageGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ffffff" />
-              <stop offset="68%" stop-color="#f1f5f9" />
-              <stop offset="100%" stop-color="#cbd5e1" />
-            </linearGradient>
-            <linearGradient id="wingGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#e2e8f0" />
-              <stop offset="100%" stop-color="#94a3b8" />
-            </linearGradient>
-          </defs>
-
           <!-- 滑走路・基準線 -->
           <line x1="40" y1="125" x2="760" y2="125" stroke="#64748b" stroke-width="2" stroke-dasharray="8 6" />
 
           <!-- 機体グループ（既存JSの transform="translate(x,y) rotate(deg)" をそのまま使用） -->
           <g id="planeSvg" transform="translate(80,112)">
-            <!-- 垂直尾翼（後部・JAL風の赤アクセントを薄く反映） -->
-            <path d="M-46,-4 L-58,-38 L-41,-38 L-24,-4 Z" fill="#f8fafc" stroke="#64748b" stroke-width="1.2" stroke-linejoin="round" />
-            <path d="M-54,-27 L-43,-27 L-41,-20 L-51,-20 Z" fill="#c8102e" opacity="0.85" />
-
-            <!-- 水平尾翼 -->
-            <path d="M-46,-2 L-30,-9 L-22,-7 L-35,1 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1" />
-
-            <!-- 胴体 -->
-            <path d="M-48,-4 C-48,-10 -41,-12 -30,-12 L34,-12 C48,-12 58,-7 61,-2 C58,4 48,8 33,8 L-34,8 C-44,8 -48,4 -48,-4 Z"
-                  fill="url(#fuselageGrad)" stroke="#475569" stroke-width="1.2" />
-
-            <!-- 胴体下部の影ライン -->
-            <path d="M-36,4 Q12,8 52,2" fill="none" stroke="#94a3b8" stroke-width="1.5" opacity="0.7" />
-
-            <!-- コックピット窓 -->
-            <path d="M44,-9 L50,-9 L52,-5 L45,-5 Z" fill="#1e293b" />
-            <path d="M38,-9 L42,-9 L43,-5 L39,-5 Z" fill="#1e293b" />
-
-            <!-- 客室窓（代表列） -->
-            <g fill="#334155">
-              <rect x="-26" y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="-20" y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="-14" y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="-8"  y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="-2"  y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="4"   y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="10"  y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="16"  y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="22"  y="-6.5" width="3.2" height="3.2" rx="1" />
-              <rect x="28"  y="-6.5" width="3.2" height="3.2" rx="1" />
-            </g>
-
-            <!-- 主翼・フェアリング -->
-            <path d="M-16,2 L12,-5 L20,-1 L-6,10 Z" fill="url(#wingGrad)" stroke="#475569" stroke-width="1" />
-
-            <!-- エンジンポッド -->
-            <g transform="translate(8, 5)">
-              <rect x="-10" y="0" width="21" height="10" rx="4.5" fill="#e2e8f0" stroke="#475569" stroke-width="1.1" />
-              <ellipse cx="11" cy="5" rx="2" ry="4.6" fill="#0f172a" />
-            </g>
-
-            <!-- 降着装置（主脚・前脚：地上/離着陸時に見栄えするディテール） -->
-            <g id="planeGear" stroke="#334155" stroke-width="1.4" fill="#1e293b">
-              <!-- 前脚 -->
-              <line x1="42" y1="6" x2="45" y2="15" />
-              <circle cx="46" cy="16.5" r="2.7" />
-              <!-- 主脚 -->
-              <line x1="-2" y1="7" x2="-4" y2="15" />
-              <circle cx="-5.5" cy="16.5" r="3" />
-              <circle cx="-0.5" cy="16.5" r="3" />
+            <!-- 初期の右肩上がり傾きを戻してから水平基準に拡大・赤塗り -->
+            <g transform="translate(-34,-26) scale(2.8) rotate(19 12 12)">
+              <path fill="#c8102e" fill-rule="evenodd" clip-rule="evenodd"
+                d="M23.903 6.707c-1.415-1.04-1.887-.866-4.01.087l-5.426 2.513h-.078c-2.516-.866-5.819-1.906-9.042-3.033-.315-.087-.55-.087-.865.087l-.787.433c-.157.087-.393.173-.157.347 1.651 1.386 4.01 3.293 5.74 4.766a.284.284 0 0 1 0 .347c-.786.433-3.145 1.647-3.46 1.734-.078.086-.078 0-.078 0-1.73-.174-2.91-.52-4.167-.694L0 14.248c2.752 2.08 3.066 2.166 4.875 3.553.472.433.865.087 1.494-.347l16.119-8.407c.943-.606 1.808-1.386 1.415-2.34" />
             </g>
           </g>
         </svg>
