@@ -2027,6 +2027,17 @@
       const expected = getExpectedBgmMode();
       if (state.bgmMode !== expected) {
         setBgmMode(expected);
+        return;
+      }
+      if ((expected === 'boarding' || expected === 'deplaning') && !state.isAnnouncing) {
+        const el = state.audio[expected];
+        if (el && el.paused) {
+          el.play().then(() => {
+            hideBgmUnlockBanner();
+          }).catch(() => {
+            showBgmUnlockBanner(expected);
+          });
+        }
       }
     }
 
@@ -2241,6 +2252,38 @@
       syncBgmWithTimeline();
       updateTimelineUI();
     }
+    function showBgmUnlockBanner(mode) {
+      const label = mode === 'deplaning'
+        ? '降機音楽（BGM）が自動再生されませんでした（iOS制限）'
+        : '搭乗音楽（BGM）が自動再生されませんでした（iOS制限）';
+      const banners = [
+        document.getElementById('monAnnounceBanner'),
+        document.getElementById('ifiAnnounceBanner')
+      ];
+      banners.forEach(b => {
+        if (!b) return;
+        b.innerHTML = `<span>${label}</span><button type="button" class="announce-force-btn" onclick="retryBgmPlayback('${mode}')">音楽を再生</button>`;
+        b.classList.add('active');
+      });
+    }
+
+    function hideBgmUnlockBanner() {
+      if (state.isAnnouncing) return;
+      clearAnnounceBanners();
+    }
+
+    function retryBgmPlayback(mode) {
+      const targetMode = mode || getExpectedBgmMode();
+      const el = state.audio[targetMode];
+      if (!el) return;
+      el.currentTime = 0;
+      el.play().then(() => {
+        state.bgmMode = targetMode;
+        hideBgmUnlockBanner();
+      }).catch(() => {
+        showBgmUnlockBanner(targetMode);
+      });
+    }
     function setBgmMode(mode) {
       const prev = state.bgmMode;
       state.bgmMode = mode;
@@ -2249,21 +2292,27 @@
       if (mode === 'boarding') {
         if (d && !d.paused) d.pause();
         if (b && (prev !== 'boarding' || b.paused)) {
-          b.play().catch(() => {});
+          b.play().then(() => {
+            hideBgmUnlockBanner();
+          }).catch(() => {
+            showBgmUnlockBanner('boarding');
+          });
         }
       } else if (mode === 'deplaning') {
         if (b && !b.paused) b.pause();
         if (d && (prev !== 'deplaning' || d.paused)) {
-          d.play().catch(() => {
-            showBgmManualPlayBanner('降機音楽');
+          d.play().then(() => {
+            hideBgmUnlockBanner();
+          }).catch(() => {
+            showBgmUnlockBanner('deplaning');
           });
         }
       } else {
         if (b && !b.paused) b.pause();
         if (d && !d.paused) d.pause();
+        hideBgmUnlockBanner();
       }
     }
-
     function resetSim() {
       if (state.timerId) clearInterval(state.timerId);
       setBgmMode('none');
