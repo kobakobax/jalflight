@@ -2231,10 +2231,9 @@
       return [
         ['m10', dep - 10 * m, () => playRecordedAnnouncement('ann_m10', '手荷物アナウンス1')],
         ['m5',  dep - 5 * m,  () => playRecordedAnnouncement('ann_m5', '手荷物アナウンス2')],
-        ['d0',  dep,          () => playRecordedAnnouncement('ann_0', 'ドアクローズアナウンス', () => {
-          playRecordedAnnouncement('ann_greeting', '機長挨拶アナウンス', () => {
-            startSafetyVideoAfterGreeting();
-          });
+        ['d0',  dep,          () => playRecordedAnnouncement('ann_0', 'ドアクローズアナウンス')],
+        ['greeting', dep + 5 * m, () => playRecordedAnnouncement('ann_greeting', '機長挨拶アナウンス', () => {
+          startSafetyVideoAfterGreeting();
         })],
         ['p15', dep + 15 * m, () => playRecordedAnnouncement('ann_p15', '離陸前アナウンス')],
         ...(!skipSeatbeltAnnouncements ? [
