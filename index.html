@@ -2202,9 +2202,8 @@
         ['am5', arr - 5 * m,  () => speakSequence(AUTO_ANNOUNCE_SCRIPTS.landing_ja, AUTO_ANNOUNCE_SCRIPTS.landing_en)],
         ['arr', arr,          () => {
           speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en, '到着アナウンス');
-        ['brand_movie', arr + 1 * m, () => waitArrivalAnnouncementAndPlayBrandMovie()],
-
-        }]
+        }],
+        ['brand_movie', arr + 1 * m, () => waitArrivalAnnouncementAndPlayBrandMovie()]
       ];
     }
 
