@@ -1345,13 +1345,20 @@
       setBgmMode('none');
       showScreen('screen-ifi');
       document.getElementById('ifiDashboard').style.display = 'none';
-      document.getElementById('safetyVideoWrap').style.display = 'none';
+      document.getElementById('safetyVideoWrap')?.classList.remove('is-active');
+
       const wrap = document.getElementById('brandMovieWrap');
       const v = document.getElementById('brandMovieVideo');
-      if (wrap) wrap.style.display = 'block';
+      if (wrap) {
+        wrap.classList.add('is-active');
+        wrap.style.display = 'block';
+      }
       if (v) {
+        v.load();
         v.currentTime = 0;
-        v.play().catch(() => {});
+        v.play().catch((err) => {
+          console.warn('brand_movie play failed:', err);
+        });
       }
     }
 
@@ -1361,11 +1368,13 @@
       state.brandMoviePending = false;
       document.body.classList.remove('safety-video-mode');
       const wrap = document.getElementById('brandMovieWrap');
-      if (wrap) wrap.style.display = 'none';
+      if (wrap) {
+        wrap.classList.remove('is-active');
+        wrap.style.display = 'none';
+      }
       document.getElementById('ifiDashboard').style.display = 'block';
       setBgmMode('deplaning');
     }
-
     function waitArrivalAnnouncementAndPlayBrandMovie() {
       if (state.brandMoviePlayed || state.inBrandMovie) return;
       state.brandMoviePending = true;
