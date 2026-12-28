@@ -1284,9 +1284,12 @@
         ann_m10: 'assets/audio/ann_baggage_1.mp3',
         ann_m5: 'assets/audio/ann_baggage_2.mp3',
         ann_0: 'assets/audio/ann_door_close.mp3',
+        ann_greeting: 'assets/audio/ann_greeting.mp3',
         ann_p15: 'assets/audio/ann_before_takeoff.mp3',
         ann_p25: 'assets/audio/ann_seatbelt_off.mp3',
-        ann_arr_m25: 'assets/audio/ann_seatbelt_on.mp3'
+        ann_arr_m25: 'assets/audio/ann_seatbelt_on.mp3',
+        ann_after_landing: 'assets/audio/ann_after_landing.mp3',
+        ann_arriving: 'assets/audio/ann_arriving.mp3'
       };
       Object.entries(files).forEach(([k, src]) => {
         const el = new Audio(src);
@@ -1295,7 +1298,26 @@
         state.audio[k] = el;
       });
     }
+    function startSafetyVideoAfterGreeting() {
+      if (state.inSafetyVideo) return;
+      state.inSafetyVideo = true;
+      document.body.classList.add('safety-video-mode');
+      setBgmMode('none');
+      showScreen('screen-ifi');
+      document.getElementById('ifiDashboard').style.display = 'none';
 
+      document.getElementById('brandMovieWrap')?.classList.remove('is-active');
+      const safetyWrap = document.getElementById('safetyVideoWrap');
+      if (safetyWrap) {
+        safetyWrap.classList.add('is-active');
+        safetyWrap.style.display = 'block';
+      }
+      const v = document.getElementById('safetyVideo');
+      if (v) {
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      }
+    }
     function playGateBeep(durationMs = 360, gapMs = 800, count = 2) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1388,8 +1410,7 @@
       setBgmMode('none');
       const startTime = Date.now();
       const poll = setInterval(() => {
-        const speaking = Boolean(window.speechSynthesis && window.speechSynthesis.speaking);
-        if (!state.isAnnouncing && !speaking) {
+        if (!state.isAnnouncing) {
           clearInterval(poll);
           startBrandMovie();
           return;
@@ -1486,23 +1507,28 @@
       if (el) {
         el.currentTime = 0;
         el.onended = restore;
-        el.play().catch(() => {});
-      } else {
-        setTimeout(restore, 3500);
+        el.play().catch(() => {
+          renderAnnounceBanners(label, true);
+        });
       }
     }
 
-    function playRecordedAnnouncement(key, label) {
+    function playRecordedAnnouncement(key, label, onComplete = null) {
       state.isAnnouncing = true;
-      state.currentAnnounce = { key, label, type: 'audio' };
+      state.currentAnnounce = { key, label, type: 'audio', onComplete };
       setBgmMode('none');
       renderAnnounceBanners(label, false);
 
       const el = state.audio[key];
       const restore = () => {
+        const cb = state.currentAnnounce?.onComplete;
         clearAnnounceBanners();
         state.currentAnnounce = null;
         state.isAnnouncing = false;
+        if (typeof cb === 'function') {
+          cb();
+          return;
+        }
         if (!state.inSafetyVideo) {
           setBgmMode(getExpectedBgmMode());
         }
@@ -2205,34 +2231,21 @@
       return [
         ['m10', dep - 10 * m, () => playRecordedAnnouncement('ann_m10', '手荷物アナウンス1')],
         ['m5',  dep - 5 * m,  () => playRecordedAnnouncement('ann_m5', '手荷物アナウンス2')],
-        ['d0',  dep,          () => playRecordedAnnouncement('ann_0', 'ドアクローズアナウンス')],
-        ['vid', dep + 5 * m,  () => {
-          state.inSafetyVideo = true;
-          document.body.classList.add('safety-video-mode');
-          setBgmMode('none');
-          showScreen('screen-ifi');
-          document.getElementById('ifiDashboard').style.display = 'none';
-          const safetyWrap = document.getElementById('safetyVideoWrap');
-          safetyWrap?.classList.add('is-active');
-          document.getElementById('brandMovieWrap')?.classList.remove('is-active');
-          safetyWrap.style.display = 'block';
-          const v = document.getElementById('safetyVideo');
-          v.currentTime = 0;
-          v.play().catch(() => {});
-        }],
+        ['d0',  dep,          () => playRecordedAnnouncement('ann_0', 'ドアクローズアナウンス', () => {
+          playRecordedAnnouncement('ann_greeting', '機長挨拶アナウンス', () => {
+            startSafetyVideoAfterGreeting();
+          });
+        })],
         ['p15', dep + 15 * m, () => playRecordedAnnouncement('ann_p15', '離陸前アナウンス')],
         ...(!skipSeatbeltAnnouncements ? [
           ['p25', dep + 25 * m, () => playRecordedAnnouncement('ann_p25', 'シートベルト解除放送')],
           ['am25',arr - 25 * m, () => playRecordedAnnouncement('ann_arr_m25', 'シートベルト着用放送')]
         ] : []),
-        ['am5', arr - 5 * m,  () => speakSequence(AUTO_ANNOUNCE_SCRIPTS.landing_ja, AUTO_ANNOUNCE_SCRIPTS.landing_en)],
-        ['arr', arr,          () => {
-          speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en, '到着アナウンス');
-        }],
+        ['am5', arr - 5 * m,  () => playRecordedAnnouncement('ann_after_landing', '着陸後アナウンス')],
+        ['arr', arr,          () => playRecordedAnnouncement('ann_arriving', '到着アナウンス')],
         ['brand_movie', arr + 1 * m, () => waitArrivalAnnouncementAndPlayBrandMovie()]
       ];
     }
-
     function seedPastEvents(cur, dep, arr) {
       const triggers = getTimelineTriggers(dep, arr);
       triggers.forEach(([key, ts]) => {
