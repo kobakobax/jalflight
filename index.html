@@ -634,6 +634,31 @@
       object-fit: contain;
       background: #000;
     }
+    body.safety-video-mode #brandMovieWrap {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: #000 !important;
+      z-index: 121 !important;
+    }
+    body.safety-video-mode #brandMovieVideo {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: 100vw !important;
+      max-height: 100vh !important;
+      border-radius: 0 !important;
+      object-fit: contain;
+      background: #000;
+    }
+
     .map-card {
       margin-top: 14px;
       background: #f8fafc;
@@ -849,7 +874,11 @@
           <source src="assets/video/safety_video.mp4" type="video/mp4" />
         </video>
       </div>
-
+      <div id="brandMovieWrap" class="card" style="display:none;background:#000;text-align:center;">
+        <video id="brandMovieVideo" controls playsinline style="width:100%;max-height:800px;border-radius:10px;" onended="onBrandMovieEnded()">
+          <source src="assets/video/brand_movie.mp4" type="video/mp4" />
+        </video>
+      </div>
       <div id="ifiDashboard" class="ifi-hero">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div class="phase-badge" id="ifiPhaseBadge">地上走行中</div>
@@ -1228,6 +1257,9 @@
       triggered: new Set(),
       audio: {},
       inSafetyVideo: false,
+      inBrandMovie: false,
+      brandMoviePlayed: false,
+      brandMoviePending: false,
       isAnnouncing: false,
       currentAnnounce: null // { key, label, type: 'audio'|'speech', jaText?, enText? }
     };
@@ -1290,10 +1322,62 @@
     }
 
     function getExpectedBgmMode(cur = state.simMs) {
-      if (state.isAnnouncing || state.inSafetyVideo) return 'none';
+      if (state.isAnnouncing || state.inSafetyVideo || state.inBrandMovie || state.brandMoviePending) return 'none';
       if (cur < state.depMs) return 'boarding';
-      if (cur >= state.arrMs) return 'deplaning';
+      if (cur >= state.arrMs) {
+        if (!state.brandMoviePlayed) return 'none';
+        return 'deplaning';
+      }
       return 'none';
+    }
+    function startBrandMovie() {
+      if (state.brandMoviePlayed || state.inBrandMovie) return;
+      state.brandMoviePending = false;
+      state.inBrandMovie = true;
+      document.body.classList.add('safety-video-mode');
+      setBgmMode('none');
+      showScreen('screen-ifi');
+      document.getElementById('ifiDashboard').style.display = 'none';
+      document.getElementById('safetyVideoWrap').style.display = 'none';
+      const wrap = document.getElementById('brandMovieWrap');
+      const v = document.getElementById('brandMovieVideo');
+      if (wrap) wrap.style.display = 'block';
+      if (v) {
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      }
+    }
+
+    function onBrandMovieEnded() {
+      state.inBrandMovie = false;
+      state.brandMoviePlayed = true;
+      state.brandMoviePending = false;
+      document.body.classList.remove('safety-video-mode');
+      const wrap = document.getElementById('brandMovieWrap');
+      if (wrap) wrap.style.display = 'none';
+      document.getElementById('ifiDashboard').style.display = 'block';
+      setBgmMode('deplaning');
+    }
+
+    function waitArrivalAnnouncementAndPlayBrandMovie() {
+      if (state.brandMoviePlayed || state.inBrandMovie) return;
+      state.brandMoviePending = true;
+      setBgmMode('none');
+      const startTime = Date.now();
+      const poll = setInterval(() => {
+        const speaking = Boolean(window.speechSynthesis && window.speechSynthesis.speaking);
+        if (!state.isAnnouncing && !speaking) {
+          clearInterval(poll);
+          startBrandMovie();
+          return;
+        }
+        // 万が一のスタック防止（最大30秒待って開始）
+        if (Date.now() - startTime > 30000) {
+          clearInterval(poll);
+          state.isAnnouncing = false;
+          startBrandMovie();
+        }
+      }, 250);
     }
 
     function setBgmMode(mode) {
@@ -1924,6 +2008,9 @@
       state.manualOffsetActive = false;
       state.simMs = Date.now();
       state.triggered.clear();
+      state.inBrandMovie = false;
+      state.brandMoviePlayed = false;
+      state.brandMoviePending = false;
       seedPastEvents(state.simMs, state.depMs, state.arrMs);
 
       state.ticket = {
@@ -2115,6 +2202,8 @@
         ['am5', arr - 5 * m,  () => speakSequence(AUTO_ANNOUNCE_SCRIPTS.landing_ja, AUTO_ANNOUNCE_SCRIPTS.landing_en)],
         ['arr', arr,          () => {
           speakSequence(AUTO_ANNOUNCE_SCRIPTS.arrival_ja, AUTO_ANNOUNCE_SCRIPTS.arrival_en, '到着アナウンス');
+        ['brand_movie', arr + 1 * m, () => waitArrivalAnnouncementAndPlayBrandMovie()],
+
         }]
       ];
     }
