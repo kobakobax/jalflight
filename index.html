@@ -634,7 +634,8 @@
       object-fit: contain;
       background: #000;
     }
-    body.safety-video-mode #brandMovieWrap {
+    body.safety-video-mode #safetyVideoWrap.is-active,
+    body.safety-video-mode #brandMovieWrap.is-active {
       display: flex !important;
       align-items: center;
       justify-content: center;
@@ -649,6 +650,12 @@
       background: #000 !important;
       z-index: 121 !important;
     }
+
+    body.safety-video-mode #safetyVideoWrap:not(.is-active),
+    body.safety-video-mode #brandMovieWrap:not(.is-active) {
+      display: none !important;
+    }
+
     body.safety-video-mode #brandMovieVideo {
       width: 100vw !important;
       height: 100vh !important;
@@ -2408,8 +2415,7 @@
       document.body.classList.remove('inflight-mode');
       showScreen('screen-setup');
     }
-    
-
+   
     const AIRCRAFT_PHOTOS = Array.from({ length: 11 }, (_, i) => {
       const n = String(i + 1).padStart(2, '0');
       return `assets/photos/plane_${n}.jpg`;
