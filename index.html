@@ -2196,7 +2196,10 @@
           setBgmMode('none');
           showScreen('screen-ifi');
           document.getElementById('ifiDashboard').style.display = 'none';
-          document.getElementById('safetyVideoWrap').style.display = 'block';
+          const safetyWrap = document.getElementById('safetyVideoWrap');
+          safetyWrap?.classList.add('is-active');
+          document.getElementById('brandMovieWrap')?.classList.remove('is-active');
+          safetyWrap.style.display = 'block';
           const v = document.getElementById('safetyVideo');
           v.currentTime = 0;
           v.play().catch(() => {});
@@ -2240,7 +2243,9 @@
     function onSafetyVideoEnded() {
       state.inSafetyVideo = false;
       document.body.classList.remove('safety-video-mode');
-      document.getElementById('safetyVideoWrap').style.display = 'none';
+      const safetyWrap = document.getElementById('safetyVideoWrap');
+      safetyWrap?.classList.remove('is-active');
+      safetyWrap.style.display = 'none';
       document.getElementById('ifiDashboard').style.display = 'block';
       if (state.simMs >= state.arrMs && state.bgmMode !== 'deplaning') {
         setBgmMode('deplaning');
